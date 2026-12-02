@@ -73,12 +73,14 @@
 	},
 	"overrides": {
 		"multer": "2.5.0",
-		"minimatch@9": "9.0.9",
+		"minimatch@9": "11.0.10",
 		"minimatch@10": "11.0.10",
 		"glob@13": "14.0.7",
 		"@typescript-eslint/typescript-estree": {
-			"minimatch": "9.0.9"
+			"minimatch": "11.0.10"
 		},
-		"prettier": "3.3.3"
+		"prettier": "3.3.3",
+		"cross-spawn@7": "7.1.2",
+		"terser@5": "5.51.4"
 	}
 }
