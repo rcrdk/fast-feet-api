@@ -14,6 +14,7 @@ import { UnauthorizedError } from '@/core/errors/unauthorized-error'
 import { SetOrderStatusTransferProgressUseCase } from '@/domain/logistic/application/use-cases/order-status/transfer-progress'
 import { CurrentUser } from '@/infra/auth/current-user.decorator'
 import { UserPayload } from '@/infra/auth/jwt.strategy'
+import { resolveDeliveryPersonId } from '@/infra/auth/resolve-delivery-person-id'
 import { Roles } from '@/infra/auth/user-roles.decorator'
 
 import { ZodValidationPipe } from '../../pipes/zod-validation.pipe'
@@ -43,7 +44,7 @@ export class SetOrderStatusTransferProgressController {
 		const { deliveryPersonId, nextLocationId } = body
 
 		const result = await this.setOrderStatusTransferProgress.execute({
-			deliveryPersonId: deliveryPersonId ?? user.sub,
+			deliveryPersonId: resolveDeliveryPersonId(user, deliveryPersonId),
 			nextLocationId,
 			orderId,
 		})

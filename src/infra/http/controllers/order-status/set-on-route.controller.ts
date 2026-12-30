@@ -14,6 +14,7 @@ import { UnauthorizedError } from '@/core/errors/unauthorized-error'
 import { SetOrderStatusOnRouteUseCase } from '@/domain/logistic/application/use-cases/order-status/on-route'
 import { CurrentUser } from '@/infra/auth/current-user.decorator'
 import { UserPayload } from '@/infra/auth/jwt.strategy'
+import { resolveDeliveryPersonId } from '@/infra/auth/resolve-delivery-person-id'
 import { Roles } from '@/infra/auth/user-roles.decorator'
 
 import { ZodValidationPipe } from '../../pipes/zod-validation.pipe'
@@ -41,7 +42,7 @@ export class SetOrderStatusOnRouteController {
 		const { deliveryPersonId, details } = body
 
 		const result = await this.setOrderStatusOnRoute.execute({
-			deliveryPersonId: deliveryPersonId ?? user.sub,
+			deliveryPersonId: resolveDeliveryPersonId(user, deliveryPersonId),
 			orderId,
 			details,
 		})

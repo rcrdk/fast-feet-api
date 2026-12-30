@@ -14,6 +14,7 @@ import { UnauthorizedError } from '@/core/errors/unauthorized-error'
 import { SetOrderStatusPickedUseCase } from '@/domain/logistic/application/use-cases/order-status/picked'
 import { CurrentUser } from '@/infra/auth/current-user.decorator'
 import { UserPayload } from '@/infra/auth/jwt.strategy'
+import { resolveDeliveryPersonId } from '@/infra/auth/resolve-delivery-person-id'
 import { Roles } from '@/infra/auth/user-roles.decorator'
 
 import { ZodValidationPipe } from '../../pipes/zod-validation.pipe'
@@ -38,7 +39,7 @@ export class SetOrderStatusPickedController {
 		@CurrentUser() user: UserPayload,
 	) {
 		const result = await this.setOrderStatusPicked.execute({
-			deliveryPersonId: body.deliveryPersonId ?? user.sub,
+			deliveryPersonId: resolveDeliveryPersonId(user, body.deliveryPersonId),
 			orderId,
 		})
 
