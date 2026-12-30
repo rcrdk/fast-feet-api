@@ -60,3 +60,6 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 # keys
 private_key.*
 public_key.*
+
+# Claude Code
+.claude/settings.local.json
