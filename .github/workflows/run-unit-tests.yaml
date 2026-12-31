@@ -2,6 +2,8 @@ name: Run Unit Tests
 
 on:
   push:
+    # Nothing here is built or tested, so these changes alone do not need a run
+    paths-ignore: ["**/*.md", ".claude/**", LICENSE]
 
 permissions:
   contents: read
