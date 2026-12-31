@@ -1,12 +1,10 @@
-version: '3.8'
-
 services:
   postgres:
-    image: bitnami/postgresql
+    image: postgres:17.6
     container_name: fast-feet-pg
     ports:
       - 5432:5432
     environment:
-      - POSTGRESQL_USERNAME=docker
-      - POSTGRESQL_PASSWORD=docker
-      - POSTGRESQL_DATABASE=fast-feet
+      - POSTGRES_USER=docker
+      - POSTGRES_PASSWORD=docker
+      - POSTGRES_DB=fast-feet
