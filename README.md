@@ -1,139 +1,163 @@
 # 🚚 Fast Feet API
-I developed this project as a challenge about my latest studies of Node at [Rocketseat](https://www.rocketseat.com.br).
 
-## 🚀 Techs and Tools
-- [Node.js v22](https://nodejs.org/)
-- [NestJS](https://nestjs.com/)
-- [Prisma](https://www.prisma.io) / [PostgreSQL](https://www.postgresql.org/)  / [Docker](https://www.docker.com/)
-- [Cloudflare R2](https://www.cloudflare.com/pt-br/) + [AWS SDK](https://github.com/aws/aws-sdk-js-v3)
-- [Insomnia](https://insomnia.rest/)
-- [Vitest](https://vitest.dev/)
+REST API for a delivery company, built with **NestJS** to practice **Domain-Driven Design** and **Clean Architecture**. Administrators manage orders, receivers, delivery people and distribution centers. Delivery people pick up orders and take them to the receiver, alone or in stages.
 
-## 🖥️ Project
-This project was coded to practice the development of an API using NestJS following the patterns of Domain-Driven Design (DDD)/Clean Architecture and SOLID along with other patterns such as factory pattern and repositories pattern. First up, it was created the domain entities and the use cases, along with unit tests. Then, it was created the controllers, e2e tests, value objects, mappers, repositories, presenters, integration with Cloudflare R2.
+## ✨ What it does
 
-This is an API of a carrier company where it's possible to manage orders delivering. There's two types of user: the administrator and the delivery person. The administrators can make all CRUD operations on receivers, delivery people, distribution centers and orders. A delivery person is able to pick a product in a distribution center and make the whole delivery of an order, or only a part of it. They can change status of their orders.
+- **Order tracking:** each status change is recorded, from posting to delivery, with who made it, when and where.
+- **Shared deliveries:** an order can pass through distribution centers and change hands on the way.
+- **Proof of delivery:** marking an order as delivered requires a picture or a PDF.
+- **Notifications:** each status change creates a notification for the receiver. It stays in the database: no e-mail is sent.
+- **Private data:** a delivery person only sees the receiver's personal data after picking up the order.
 
-In this project it was ensured that all application works by running all test over testing simply with routes on Insomnia. It was applied unit tests and E2E tests. It was used Vitest along with supertest to make requests on tests. It was implemented GitHub Actions to run unit tests on push and E2E tests on pull requests. Prisma was used as ORM and client alongside with PostgreSQL database to manage the data. To make the authentication it was used JWT (JSON Web Token). A session lasts one day, and it ends when the account is deleted or the password changes.
+## 🏗️ Architecture
 
-To get started with the flow of the application, use the accounts that the seed creates after the migrations. The administrator is `999.999.999-99`, the delivery person is `666.666.666-66`, and the password of both is `12345678`. Then, you are able to manage users, receivers, distribution centers and orders. You are able to test all routes on Insomnia, with the link below.
+```mermaid
+flowchart LR
+  Infra["infra<br/>NestJS, Prisma, JWT, R2"] --> App["application<br/>use cases, contracts"]
+  App --> Ent["enterprise<br/>entities, events"]
+```
+
+Dependencies point inwards: nothing in `src/domain` imports from `src/infra`.
+
+| Folder | What it has |
+| --- | --- |
+| `src/core` | Base entities, `Either`, shared errors and domain events |
+| `src/domain/logistic` | Orders, receivers, delivery people and distribution centers |
+| `src/domain/notification` | Notifications, created from order events |
+| `src/infra` | Controllers, Prisma repositories, authentication and storage |
+
+## 🔄 Order lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> POSTED
+  POSTED --> PICKED
+  PICKED --> TRANSFER_PROGRESS
+  TRANSFER_PROGRESS --> TRANSFER_FINISHED
+  TRANSFER_FINISHED --> TRANSFER_PROGRESS
+  TRANSFER_FINISHED --> ON_ROUTE
+  PICKED --> ON_ROUTE
+  PICKED --> DELIVERED
+  ON_ROUTE --> ON_ROUTE: new attempt
+  ON_ROUTE --> DELIVERED
+  DELIVERED --> [*]
+```
+
+An order that is not finished can also be canceled, and a canceled order can only be returned. After pickup, it can be returned directly. An administrator can also free an order for another delivery person.
+
+## 🧠 Technical decisions
+
+- **Rules live in the entity:** [`Order`](src/domain/logistic/enterprise/entities/order.ts) holds the allowed status changes, so every use case that moves an order follows the same ones.
+- **Expected errors are values:** use cases return `Either`, and controllers turn the error side into an HTTP response.
+- **Decoupled notifications:** the order emits a domain event, and the notification domain listens to it.
+- **No lost updates:** a status is only saved if nobody changed the order first, together with its history.
+- **Private by default:** guards are global, so a route needs sign-in unless it is marked as public.
+- **Sessions that can be ended:** changing the password or deleting the account ends every open session.
+
+## 🧪 Tests
+
+- **Unit:** 126 tests cover the domain, with in-memory repositories. They run in seconds, without a database.
+- **End-to-end:** 89 tests call the routes with a real PostgreSQL database, in a separate schema for each file.
+
+GitHub Actions runs the unit tests on each push and the end-to-end tests on each pull request.
+
+## 🛠 Tech stack
+
+![Node.js](https://img.shields.io/badge/-Node.js-05122A?style=flat&logo=node.js) ![TypeScript](https://img.shields.io/badge/-TypeScript-05122A?style=flat&logo=typescript) ![NestJS](https://img.shields.io/badge/-NestJS-05122A?style=flat&logo=nestjs) ![Prisma](https://img.shields.io/badge/-Prisma-05122A?style=flat&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/-PostgreSQL-05122A?style=flat&logo=postgresql) ![Zod](https://img.shields.io/badge/-Zod-05122A?style=flat&logo=zod) ![JWT](https://img.shields.io/badge/-JWT-05122A?style=flat&logo=jsonwebtokens) ![Passport](https://img.shields.io/badge/-Passport-05122A?style=flat&logo=passport) ![AWS SDK](https://img.shields.io/badge/-AWS%20SDK-05122A?style=flat) ![Cloudflare R2](https://img.shields.io/badge/-Cloudflare%20R2-05122A?style=flat&logo=cloudflare) ![Vitest](https://img.shields.io/badge/-Vitest-05122A?style=flat&logo=vitest) ![Docker](https://img.shields.io/badge/-Docker-05122A?style=flat&logo=docker) ![GitHub Actions](https://img.shields.io/badge/-GitHub%20Actions-05122A?style=flat&logo=githubactions)
 
 ## ⚙️ Get started
 
-### 1️⃣ Install dependencies and run the database:
-<details>
-<summary>Display contents</summary>
-	
-```shell
-npm i
-docker compose up -d
-```
-</details>
+You need Node.js 22, Docker and OpenSSL.
 
-### 2️⃣ Generate JWT keys:
-<details>
-<summary>Display contents</summary>
-	
+**1. Install the dependencies and create the `.env` file:**
+
 ```shell
-# Generate RSA256 secret and public keys: (Requires OpenSSL installed)
+npm install
+cp .env.example .env
+```
+
+**2. Generate the keys.** Paste the three printed values into `.env`:
+
+```shell
 openssl genpkey -algorithm RSA -out private_key.pem -pkeyopt rsa_keygen_bits:2048
 openssl rsa -pubout -in private_key.pem -out public_key.pem
 
-# Convert keys to Base64: (MacOS/Linux)
-base64 -i private_key.pem -o private_key.txt
-base64 -i public_key.pem -o public_key.txt
+openssl base64 -A -in private_key.pem # JWT_SECRET_KEY
+openssl base64 -A -in public_key.pem  # JWT_PUBLIC_KEY
+openssl rand -base64 32               # COOKIE_SECRET
 ```
 
-> [!TIP]
-> **Use ChatGPT:**<br />
-> 1) Private and public keys: "How to generate RS256 private and public keys on [YOUR OS]"<br />
-> 2) Convert generated keys to base64: "How to convert file contents to base64 on [YOUR OS]"
+To upload pictures and PDFs, also fill in the keys of a [Cloudflare R2](https://developers.cloudflare.com/r2/) bucket. Everything else works without them.
 
-</details>
-
-### 3️⃣ Setup Cloudflare R2 services:
-<details>
-<summary>Display contents</summary>
-	
-Create one Cloudflare R2 bucket for development. The tests keep the files in memory.
-</details>
-
-### 4️⃣ Set environment variables:
-<details>
-<summary>Display contents</summary>
-	
-Create the `.env` files for development and tests. Then fill `.env` with the JWT keys, a cookie secret, and the Cloudflare keys:
+**3. Start the database, create the tables and run the API:**
 
 ```shell
-cp .env.example .env
-cp .env.test.example .env.test
-openssl rand -base64 32 # value for COOKIE_SECRET
-```
-</details>
-
-### 5️⃣ Create the tables, run tests and start application:
-<details>
-<summary>Display contents</summary>
-	
-```shell
-npx prisma migrate dev # seeds will run along
-npx prisma studio # check on data created
-npm run test
-npm run test:e2e
+docker compose up -d
+npx prisma migrate dev
+npx prisma db seed # sample data, only once
 npm run start:dev
 ```
-</details>
 
-## 🔗 Routes
+The API runs at http://localhost:3333. The sample data has two accounts, both with the password `12345678`:
+
+| Account | Document number | Sign-in route |
+| --- | --- | --- |
+| Administrator | `999.999.999-99` | `POST /administrators/session` |
+| Delivery person | `666.666.666-66` | `POST /delivery-people/session` |
+
+**4. Try the routes** with the Insomnia collection:
+
 [![Run in Insomnia](https://insomnia.rest/images/run.svg)](https://insomnia.rest/run/?label=Fast%20Feet%20API&uri=https://raw.githubusercontent.com/rcrdk/fast-feet-api/main/insomnia.json)
 
-## 📋 Business Rules and Requirements
+<details>
+<summary>Run the tests</summary>
 
-### Functional Requirements
+```shell
+npm run test
 
-- [x] This app should have only two kinds of user: admin or delivery person;
-- [x] It should be able to authenticate with document number and password;
-- [x] It should be able to create other administrators;
-- [x] It should be able to make the CRUD of delivery person;
-- [x] It should be able to make the CRUD of orders;
-- [x] It should be able to make the CRUD of receivers;
-- [x] It should be able to make the CRUD of distribution centers;
-- [x] It should be able to mark a order as "posted" (available to pick up);
-- [x] It should be able to pick up a order;
-- [x] It should be able to mark a order as delivered;
-- [x] It should be able to mark a order as returned;
-- [x] It should be able to fetch orders with closest addresses to the delivery persons place;
-- [x] It should be able to change the password of a user;
-- [x] It should be able to fetch orders by a user;
-- [x] It should be able to notify the receiver on each order status change;
+cp .env.test.example .env.test
+npm run test:e2e # needs the database running
+```
 
-### Business Rules
+</details>
 
-- [x] Only the admin user can create another admin;
-- [x] Only the admin user can make CRUD operations on delivery persons;
-- [x] Only the admin user can make CRUD operations on orders;
-- [x] Only the admin user can make CRUD operations on receivers;
-- [x] Only the admin user can make CRUD operations on distribution centers;
-- [x] To mark an order as delivered, a picture or PDF must be sent;
-- [x] Only the delivery person who picked up the order, or an admin, can mark it as delivered;
-- [x] Only a admin user can change a delivery person password;
-- [x] Only a admin user can change delivery person of an order;
-- [x] A delivery person can only fetch their own orders;
-- [x] An order only follows the allowed steps: it must be picked up first, and it does not change after it is delivered or returned;
-- [x] A canceled order can only be marked as returned;
-- [x] A delivery person sees the personal data of a receiver only after picking up the order;
-- [x] Only the admin user can mark a notification as read;
-- [x] It should be used soft deletes on all entities except on orders;
+## 📋 Business rules
 
-### Non Functional Requirements
+<details>
+<summary>Permissions</summary>
 
-- [x] The user password must be encrypted;
-- [x] All application data must be persisted on a postgreSQL database;
-- [x] All files should be stored on Cloudflare R2 bucket;
-- [x] All data listed should be paginated with 20 items by page;
-- [x] All data searched should limit its results to 15 items;
-- [x] The user must be identified by a JWT (JSON Web Token) valid for one day;
-- [x] An account accepts at most 10 password attempts in 15 minutes;
+- There are two kinds of user, administrator and delivery person. Both sign in with a document number and a password.
+- Only administrators manage administrators, delivery people, receivers, distribution centers and orders.
+- Only administrators can change the password of a delivery person, or who delivers an order.
+- Only administrators can mark a notification as read.
+- A delivery person only sees their own orders, and the ones available for pickup in a city and state.
 
-## 📄 License
+</details>
+
+<details>
+<summary>Orders</summary>
+
+- An order must be picked up first, and does not change after it is delivered or returned.
+- Only the delivery person who picked up the order, or an administrator, can mark it as delivered.
+- A delivery needs a picture or a PDF, sent by who delivers the order or by the administrator.
+- The receiver gets a notification on each status change.
+
+</details>
+
+<details>
+<summary>Data and security</summary>
+
+- Passwords are hashed, and a session lasts one day.
+- An account accepts at most 10 password attempts in 15 minutes.
+- Lists have 20 items per page by default, and searches return 15. Both accept up to 50.
+- Deleted records stay in the database and can be recovered, except orders.
+- Files are stored in a Cloudflare R2 bucket.
+
+</details>
+
+## 📄 License and credits
+
+This was a challenge from a [Rocketseat](https://www.rocketseat.com.br/) course.
+
 This repository has no license. Part of the code comes from a [Rocketseat](https://www.rocketseat.com.br/) course, so I cannot license it as a whole. Third-party code, including the files in `.claude/`, keeps its own license: see the [agent-kit credits](.claude/skills/rcrdk-licenses.md).
