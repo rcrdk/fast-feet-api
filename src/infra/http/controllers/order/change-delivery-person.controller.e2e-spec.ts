@@ -50,7 +50,11 @@ describe('change order delivery person (e2e)', () => {
 
 	test('[PATCH] /orders/:orderId/set-delivery-person', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		const receiver = await receiverFactory.makePrismaReceiver()
 		// eslint-disable-next-line prettier/prettier

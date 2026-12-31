@@ -1,3 +1,6 @@
+import { makeDeliveryPerson } from 'test/factories/make-delivery-person'
+import { makeDistributionCenter } from 'test/factories/make-distribution-center'
+import { makeReceiver } from 'test/factories/make-receiver'
 import { InMemoryAdministratorRepository } from 'test/repositories/in-memory-administrator.repository'
 import { InMemoryAttachementsRepository } from 'test/repositories/in-memory-attatchments.repository'
 import { InMemoryDeliveryPersonRepository } from 'test/repositories/in-memory-delivery-person.repository'
@@ -7,6 +10,7 @@ import { InMemoryOrderStatusRepository } from 'test/repositories/in-memory-order
 import { InMemoryReceiverRepository } from 'test/repositories/in-memory-receiver.repository'
 
 import { UniqueEntityId } from '@/core/entities/unique-entity-id'
+import { ResourceNotFoundError } from '@/core/errors/resource-not-found-error'
 
 import { CreateOrderUseCase } from './create'
 
@@ -36,7 +40,19 @@ describe('create a order', () => {
 			inMemoryDeliveryPersonRepository,
 			inMemoryAttachmentsRepository,
 		)
-		sut = new CreateOrderUseCase(inMemoryOrderRepository)
+		sut = new CreateOrderUseCase(
+			inMemoryOrderRepository,
+			inMemoryReceiverRepository,
+			inMemoryDistributionCenterRepository,
+			inMemoryDeliveryPersonRepository,
+		)
+
+		inMemoryReceiverRepository.items.push(
+			makeReceiver({}, new UniqueEntityId('receiver-01')),
+		)
+		inMemoryDistributionCenterRepository.items.push(
+			makeDistributionCenter({}, new UniqueEntityId('distribution-center-01')),
+		)
 	})
 
 	it('should be able to create a order', async () => {
@@ -56,8 +72,27 @@ describe('create a order', () => {
 		expect(inMemoryOrderStatusRepository.items.at(0)).toMatchObject({
 			statusCode: 'POSTED',
 			creatorId: new UniqueEntityId('admin-01'),
-			orderId: result.value?.order.id,
+			orderId: inMemoryOrderRepository.items.at(0)?.id,
 			currentLocationId: new UniqueEntityId('distribution-center-01'),
 		})
+	})
+
+	it('should not be able to create a order for a deleted delivery person', async () => {
+		inMemoryDeliveryPersonRepository.items.push(
+			makeDeliveryPerson(
+				{ deletedAt: new Date() },
+				new UniqueEntityId('dp-01'),
+			),
+		)
+
+		const result = await sut.execute({
+			creatorId: 'admin-01',
+			receiverId: 'receiver-01',
+			deliveryPersonId: 'dp-01',
+			originDistributionCenterId: 'distribution-center-01',
+		})
+
+		expect(result.value).toBeInstanceOf(ResourceNotFoundError)
+		expect(inMemoryOrderRepository.items).toHaveLength(0)
 	})
 })

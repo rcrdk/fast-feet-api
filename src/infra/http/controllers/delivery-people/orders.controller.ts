@@ -1,19 +1,17 @@
 import {
-	BadRequestException,
 	Controller,
 	Get,
 	HttpCode,
 	Param,
 	ParseUUIDPipe,
 	Query,
-	UnauthorizedException,
 } from '@nestjs/common'
 
-import { UnauthorizedError } from '@/core/errors/unauthorized-error'
 import { DeliveryPersonOrdersUseCase } from '@/domain/logistic/application/use-cases/delivery-person/orders'
 import { CurrentUser } from '@/infra/auth/current-user.decorator'
 import { UserPayload } from '@/infra/auth/jwt.strategy'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 
 import { ZodValidationPagePipe } from '../../pipes/zod-validation-page.pipe'
 import { ZodValidationPerPagePipe } from '../../pipes/zod-validation-per-page.pipe'
@@ -41,14 +39,7 @@ export class DeliveryPersonOrdersController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				case UnauthorizedError:
-					throw new UnauthorizedException(error.message)
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 
 		return {

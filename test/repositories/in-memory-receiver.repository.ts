@@ -40,9 +40,13 @@ export class InMemoryReceiverRepository implements ReceiverRepository {
 		})
 	}
 
-	async findByUnique({ documentNumber, email }: FindByUnique) {
+	async findByUnique({ documentNumber, email, exceptId }: FindByUnique) {
 		const person = this.items.find((person) => {
-			return person.documentNumber === documentNumber || person.email === email
+			const isSamePerson = person.id.toString() === exceptId
+			const hasSameData =
+				person.documentNumber === documentNumber || person.email === email
+
+			return hasSameData && !isSamePerson
 		})
 
 		return person ?? null

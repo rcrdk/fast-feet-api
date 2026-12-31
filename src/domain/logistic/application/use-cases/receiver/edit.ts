@@ -4,6 +4,7 @@ import { Either, left, right } from '@/core/either'
 import { ResourceNotFoundError } from '@/core/errors/resource-not-found-error'
 
 import { ReceiverRepository } from '../../repositories/receiver.repository'
+import { UserAlreadyExistsError } from '../errors/user-already-exists-error'
 
 interface EditReceiverUseCaseRequest {
 	personId: string
@@ -19,7 +20,10 @@ interface EditReceiverUseCaseRequest {
 	reference?: string | null
 }
 
-type EditReceiverUseCaseResponse = Either<ResourceNotFoundError, object>
+type EditReceiverUseCaseResponse = Either<
+	ResourceNotFoundError | UserAlreadyExistsError,
+	object
+>
 
 @Injectable()
 export class EditReceiverUseCase {
@@ -42,6 +46,17 @@ export class EditReceiverUseCase {
 
 		if (!person) {
 			return left(new ResourceNotFoundError())
+		}
+
+		const personWithSameData = await this.receiverRepository.findByUnique({
+			documentNumber,
+			email,
+			exceptId: personId,
+		})
+
+		if (personWithSameData) {
+			// eslint-disable-next-line prettier/prettier
+			return left(new UserAlreadyExistsError(`'${personWithSameData.documentNumber}' or '${personWithSameData.email}'`))
 		}
 
 		person.name = name

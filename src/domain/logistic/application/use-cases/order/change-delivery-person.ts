@@ -1,13 +1,12 @@
-/* eslint-disable prettier/prettier */
 import { Injectable } from '@nestjs/common'
 
 import { Either, left, right } from '@/core/either'
-import { UniqueEntityId } from '@/core/entities/unique-entity-id'
 import { ResourceNotFoundError } from '@/core/errors/resource-not-found-error'
-import { UnauthorizedError } from '@/core/errors/unauthorized-error'
 
 import { DeliveryPersonRepository } from '../../repositories/delivery-person.repository'
 import { OrderRepository } from '../../repositories/order.repository'
+import { OrderAlreadyChangedError } from '../errors/order-already-changed-error'
+import { OrderAlreadyFinishedError } from '../errors/order-already-finished-error'
 
 interface ChangeDeliveryPersonUseCaseRequest {
 	orderId: string
@@ -16,7 +15,7 @@ interface ChangeDeliveryPersonUseCaseRequest {
 }
 
 type ChangeDeliveryPersonUseCaseResponse = Either<
-	ResourceNotFoundError | UnauthorizedError,
+	ResourceNotFoundError | OrderAlreadyFinishedError | OrderAlreadyChangedError,
 	object
 >
 
@@ -38,24 +37,34 @@ export class ChangeDeliveryPersonUseCase {
 			return left(new ResourceNotFoundError())
 		}
 
-		if (deliveryPersonId) {
-			const deliveryPerson = await this.deliveryPersonRepository.findById(deliveryPersonId)
-
-			if (!deliveryPerson) {
-				return left(new ResourceNotFoundError())
-			}
-
-			order.deliveryPersonId = new UniqueEntityId(deliveryPersonId)
-			order.currentStatusCode = 'PICKED'
-		} else {
-			order.deliveryPersonId = null
-			order.currentStatusCode = 'AWAITING_PICK_UP'
+		if (order.isFinished) {
+			return left(new OrderAlreadyFinishedError())
 		}
 
-		await this.orderRepository.updateDeliveryPerson({
-			data: order,
-			authPersonId
+		const previousStatusCode = order.currentStatusCode
+		const previousDeliveryPersonId = order.deliveryPersonId?.toString() ?? null
+
+		const deliveryPerson = deliveryPersonId
+			? await this.deliveryPersonRepository.findById(deliveryPersonId)
+			: null
+
+		if (deliveryPersonId && (!deliveryPerson || deliveryPerson.deletedAt)) {
+			return left(new ResourceNotFoundError())
+		}
+
+		order.deliveryPersonId = deliveryPerson?.id ?? null
+		order.changeStatus(deliveryPerson ? 'PICKED' : 'AWAITING_PICK_UP')
+
+		const wasSaved = await this.orderRepository.saveStatus({
+			order,
+			previousStatusCode,
+			previousDeliveryPersonId,
+			creatorId: authPersonId,
 		})
+
+		if (!wasSaved) {
+			return left(new OrderAlreadyChangedError())
+		}
 
 		return right({})
 	}

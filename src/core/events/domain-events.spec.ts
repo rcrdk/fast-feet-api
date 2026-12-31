@@ -41,10 +41,25 @@ describe('domain events', () => {
 		expect(aggregate.domainEvents).toHaveLength(1)
 
 		// Saving response on DB and dispatching event
-		DomainEvents.dispatchEventsForAggregate(aggregate.id)
+		DomainEvents.dispatchEventsForAggregate(aggregate)
 
 		// The subscriber listen to event and do what it needs to
 		expect(callbackSpy).toHaveBeenCalled()
 		expect(aggregate.domainEvents).toHaveLength(0)
+	})
+
+	it('should keep running when a handler fails', async () => {
+		const failingHandler = vi.fn().mockRejectedValue(new Error('Database down'))
+		const nextHandler = vi.fn()
+
+		DomainEvents.clearHandlers()
+		DomainEvents.register(failingHandler, CustomAggregateCreated.name)
+		DomainEvents.register(nextHandler, CustomAggregateCreated.name)
+
+		DomainEvents.dispatchEventsForAggregate(CustomAggregate.create())
+		await new Promise((resolve) => setImmediate(resolve))
+
+		expect(failingHandler).toHaveBeenCalled()
+		expect(nextHandler).toHaveBeenCalled()
 	})
 })

@@ -32,7 +32,11 @@ describe('search receivers (e2e)', () => {
 
 	test('[GET] /receivers/search', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		await receiverFactory.makePrismaReceiver({
 			name: 'John Doe',

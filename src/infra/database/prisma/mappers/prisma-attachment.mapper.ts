@@ -8,6 +8,7 @@ export class PrismaAttachmentMapper {
 		return Attachment.create(
 			{
 				url: raw.url,
+				uploaderId: raw.uploaderId ? new UniqueEntityId(raw.uploaderId) : null,
 				orderStatusId: raw.orderStatusId
 					? new UniqueEntityId(raw.orderStatusId)
 					: null,
@@ -22,6 +23,7 @@ export class PrismaAttachmentMapper {
 		return {
 			id: attachment.id.toString(),
 			url: attachment.url,
+			uploaderId: attachment.uploaderId?.toString(),
 			orderStatusId: attachment.orderStatusId?.toString(),
 		}
 	}

@@ -32,7 +32,11 @@ describe('fetch delivery person (e2e)', () => {
 
 	test('[GET] /delivery-people/fetch', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		await deliveryPersonFactory.makeDeliveryPerson({
 			name: 'John Doe',

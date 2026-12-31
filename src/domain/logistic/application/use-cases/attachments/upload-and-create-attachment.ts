@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { Either, left, right } from '@/core/either'
+import { UniqueEntityId } from '@/core/entities/unique-entity-id'
 import { Attachment } from '@/domain/logistic/enterprise/entities/attachment'
 
 import { AttachmentsRepository } from '../../repositories/attachments.repository'
@@ -11,6 +12,7 @@ interface UploadAndCreateAttachmentUseCaseRequest {
 	fileName: string
 	fileType: string
 	body: Buffer
+	uploaderId: string
 }
 
 type UploadAndCreateAttachmentUseCaseResponse = Either<
@@ -31,6 +33,7 @@ export class UploadAndCreateAttachmentUseCase {
 		fileName,
 		fileType,
 		body,
+		uploaderId,
 	}: UploadAndCreateAttachmentUseCaseRequest): Promise<UploadAndCreateAttachmentUseCaseResponse> {
 		if (!/^image\/(jpeg|png)$|^application\/pdf$/.test(fileType)) {
 			return left(new InvalidAttachemntTypeError(fileType))
@@ -40,6 +43,7 @@ export class UploadAndCreateAttachmentUseCase {
 
 		const attachment = Attachment.create({
 			url,
+			uploaderId: new UniqueEntityId(uploaderId),
 		})
 
 		await this.attachmentsRepository.create(attachment)

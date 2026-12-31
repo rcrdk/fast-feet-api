@@ -46,7 +46,11 @@ describe('delete order (e2e)', () => {
 
 	test('[DELETE] /orders/:orderId', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		const receiver = await receiverFactory.makePrismaReceiver()
 		// eslint-disable-next-line prettier/prettier

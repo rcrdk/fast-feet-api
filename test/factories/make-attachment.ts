@@ -36,6 +36,7 @@ export class AttachmentFactory {
 			data: {
 				id: attachment.id.toString(),
 				url: attachment.url,
+				uploaderId: attachment.uploaderId?.toString(),
 			},
 		})
 

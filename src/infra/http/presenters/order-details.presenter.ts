@@ -1,8 +1,10 @@
 /* eslint-disable prettier/prettier */
 import { OrderDetails } from '@/domain/logistic/enterprise/entities/value-objects/order-details'
 
+import { ReceiverAreaPresenter } from './receiver-area.presenter'
+
 export class OrderDetailsPresenter {
-	static toHttp(details: OrderDetails) {
+	static toHttp(details: OrderDetails, canSeeReceiver: boolean) {
 		const deliveryPerson = !details.deliveryPerson ? null : {
 			personId: details.deliveryPerson.personId.toString(),
 			role: details.deliveryPerson.role,
@@ -55,7 +57,7 @@ export class OrderDetailsPresenter {
 			},
 			currentLocation,
 			deliveryPerson,
-			receiver: {
+			receiver: canSeeReceiver ? {
 				receiverId: details.receiver.receiverId.toString(),
 				name: details.receiver.name,
 				documentNumber: details.receiver.documentNumber,
@@ -67,7 +69,7 @@ export class OrderDetailsPresenter {
 				neighborhood: details.receiver.neighborhood,
 				zipCode: details.receiver.zipCode,
 				reference: details.receiver.reference,
-			},
+			} : ReceiverAreaPresenter.toHttp(details.receiver),
 			status,
 		}
 	}

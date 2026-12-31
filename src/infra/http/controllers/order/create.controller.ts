@@ -5,6 +5,7 @@ import { CreateOrderUseCase } from '@/domain/logistic/application/use-cases/orde
 import { CurrentUser } from '@/infra/auth/current-user.decorator'
 import { UserPayload } from '@/infra/auth/jwt.strategy'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
 
 const createOrderBodySchema = z.object({
@@ -29,11 +30,15 @@ export class CreateOrderController {
 	) {
 		const { originDistributionCenterId, receiverId, deliveryPersonId } = body
 
-		await this.createOrder.execute({
+		const result = await this.createOrder.execute({
 			creatorId: user.sub,
 			deliveryPersonId,
 			receiverId,
 			originDistributionCenterId,
 		})
+
+		if (result.isLeft()) {
+			throw toHttpException(result.value)
+		}
 	}
 }

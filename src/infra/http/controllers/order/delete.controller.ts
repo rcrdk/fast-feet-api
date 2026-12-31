@@ -1,5 +1,4 @@
 import {
-	BadRequestException,
 	Controller,
 	Delete,
 	HttpCode,
@@ -9,6 +8,7 @@ import {
 
 import { DeleteOrderUseCase } from '@/domain/logistic/application/use-cases/order/delete'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 
 @Controller('/orders/:orderId')
 export class DeleteOrderController {
@@ -23,12 +23,7 @@ export class DeleteOrderController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 	}
 }

@@ -35,7 +35,7 @@ export class OnOrderStatusChanged implements EventHandler {
 			function getStatusDetailsText(status: OrderStatusCode) {
 				return (
 					// eslint-disable-next-line prettier/prettier
-					order!.orderStatus.reverse().find((item) => item.statusCode === status)?.details ?? 'Not informed'
+					order!.orderStatus.find((item) => item.statusCode === status)?.details ?? 'Not informed'
 				)
 			}
 
@@ -52,7 +52,7 @@ export class OnOrderStatusChanged implements EventHandler {
 					case 'POSTED':
 						return `Your order was posted at ${originLocationName} at ${originLocationCity}/${originLocationState} and is awaiting for a delivery person to pick it up.`
 					case 'PICKED':
-						return `Your order was picked by ${deliveryPerson} on ${originLocationName} at ${originLocationCity}/${originLocationState} and soon it will be in transportation.`
+						return `Your order was picked by ${deliveryPerson} on ${currentLocationName} at ${currentLocationCity}/${currentLocationState} and soon it will be in transportation.`
 					case 'TRANSFER_PROGRESS':
 						return `Your order is being transported to ${currentLocationName} at ${currentLocationCity}/${currentLocationState} by ${deliveryPerson}.`
 					case 'AWAITING_PICK_UP':

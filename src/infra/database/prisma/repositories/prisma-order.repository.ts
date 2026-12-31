@@ -9,9 +9,7 @@ import {
 	FindManyByFiltersParams,
 	FindManyByReceiverParams,
 	OrderRepository,
-	OrderStatusWithDetails,
-	OrderStatusWithDetailsAndAttachment,
-	UpdateDeliveryPersonParams,
+	SaveStatusParams,
 } from '@/domain/logistic/application/repositories/order.repository'
 import { Order } from '@/domain/logistic/enterprise/entities/order'
 
@@ -21,6 +19,9 @@ import { PrismaOrderMapper } from '../mappers/prisma-order.mapper'
 import { PrismaOrderDetailsMapper } from '../mappers/prisma-order-details.mapper'
 import { PrismaSearchOrderItemMapper } from '../mappers/prisma-search-order-item.mapper'
 import { PrismaService } from '../prisma.service'
+
+/** Thrown inside a transaction to undo it. */
+class StaleDataError extends Error {}
 
 @Injectable()
 export class PrismaOrderRepository implements OrderRepository {
@@ -288,225 +289,93 @@ export class PrismaOrderRepository implements OrderRepository {
 	async create(order: Order) {
 		const data = PrismaOrderMapper.toPrisma(order)
 
-		const newOrder = await this.prisma.order.create({
-			data,
-		})
-
-		await this.prisma.status.create({
+		await this.prisma.order.create({
 			data: {
-				orderId: newOrder.id,
-				creatorId: newOrder.creatorId,
-				currentLocationId: newOrder.originLocationId,
-				statusCode: 'POSTED',
+				...data,
+				orderStatus: {
+					create: {
+						creatorId: data.creatorId,
+						currentLocationId: data.originLocationId,
+						statusCode: 'POSTED',
+					},
+				},
 			},
 		})
 
-		DomainEvents.dispatchEventsForAggregate(order.id)
-	}
-
-	async updateDeliveryPerson({
-		authPersonId,
-		data: order,
-	}: UpdateDeliveryPersonParams) {
-		const data = PrismaOrderMapper.toPrisma(order)
-
-		const orderSelected = await this.prisma.order.update({
-			where: {
-				id: data.id,
-			},
-			data,
-		})
-
-		await this.prisma.status.create({
-			data: {
-				orderId: orderSelected.id,
-				creatorId: authPersonId,
-				currentLocationId: orderSelected.originLocationId,
-				statusCode: orderSelected.deliveryPersonId
-					? 'PICKED'
-					: 'AWAITING_PICK_UP',
-			},
-		})
+		DomainEvents.dispatchEventsForAggregate(order)
 	}
 
 	async delete(order: Order) {
-		const data = PrismaOrderMapper.toPrisma(order)
-
 		await this.prisma.order.delete({
 			where: {
-				id: data.id,
+				id: order.id.toString(),
 			},
 		})
 	}
 
-	async setStatusPicked(order: Order) {
-		const data = PrismaOrderMapper.toPrisma(order)
-
-		const updatedOrder = await this.prisma.order.update({
-			where: {
-				id: data.id,
-			},
-			data,
-		})
-
-		await this.prisma.status.create({
-			data: {
-				orderId: updatedOrder.id,
-				creatorId: updatedOrder.deliveryPersonId ?? updatedOrder.creatorId,
-				currentLocationId: updatedOrder.currentLocationId,
-				statusCode: 'PICKED',
-			},
-		})
-
-		DomainEvents.dispatchEventsForAggregate(order.id)
-	}
-
-	async setStatusTransferProgress(order: Order) {
-		const data = PrismaOrderMapper.toPrisma(order)
-
-		const updatedOrder = await this.prisma.order.update({
-			where: {
-				id: data.id,
-			},
-			data,
-		})
-
-		await this.prisma.status.create({
-			data: {
-				orderId: updatedOrder.id,
-				creatorId: updatedOrder.deliveryPersonId ?? updatedOrder.creatorId,
-				currentLocationId: updatedOrder.currentLocationId,
-				statusCode: 'TRANSFER_PROGRESS',
-			},
-		})
-
-		DomainEvents.dispatchEventsForAggregate(order.id)
-	}
-
-	async setStatusTransferFinished(order: Order) {
-		const data = PrismaOrderMapper.toPrisma(order)
-
-		const updatedOrder = await this.prisma.order.update({
-			where: {
-				id: data.id,
-			},
-			data,
-		})
-
-		await this.prisma.status.create({
-			data: {
-				orderId: updatedOrder.id,
-				creatorId: updatedOrder.deliveryPersonId ?? updatedOrder.creatorId,
-				currentLocationId: updatedOrder.currentLocationId,
-				statusCode: 'TRANSFER_FINISHED',
-			},
-		})
-
-		DomainEvents.dispatchEventsForAggregate(order.id)
-	}
-
-	async setStatusOnRoute({ order, details }: OrderStatusWithDetails) {
-		const data = PrismaOrderMapper.toPrisma(order)
-
-		const updatedOrder = await this.prisma.order.update({
-			where: {
-				id: data.id,
-			},
-			data,
-		})
-
-		await this.prisma.status.create({
-			data: {
-				orderId: updatedOrder.id,
-				creatorId: updatedOrder.deliveryPersonId ?? updatedOrder.creatorId,
-				currentLocationId: updatedOrder.currentLocationId,
-				statusCode: 'ON_ROUTE',
-				details,
-			},
-		})
-
-		DomainEvents.dispatchEventsForAggregate(order.id)
-	}
-
-	async setStatusCanceled({ order, details }: OrderStatusWithDetails) {
-		const data = PrismaOrderMapper.toPrisma(order)
-
-		const updatedOrder = await this.prisma.order.update({
-			where: {
-				id: data.id,
-			},
-			data,
-		})
-
-		await this.prisma.status.create({
-			data: {
-				orderId: updatedOrder.id,
-				creatorId: updatedOrder.deliveryPersonId ?? updatedOrder.creatorId,
-				currentLocationId: updatedOrder.currentLocationId,
-				statusCode: 'CANCELED',
-				details,
-			},
-		})
-
-		DomainEvents.dispatchEventsForAggregate(order.id)
-	}
-
-	async setStatusReturned({ order, details }: OrderStatusWithDetails) {
-		const data = PrismaOrderMapper.toPrisma(order)
-
-		const updatedOrder = await this.prisma.order.update({
-			where: {
-				id: data.id,
-			},
-			data,
-		})
-
-		await this.prisma.status.create({
-			data: {
-				orderId: updatedOrder.id,
-				creatorId: updatedOrder.deliveryPersonId ?? updatedOrder.creatorId,
-				currentLocationId: updatedOrder.currentLocationId,
-				statusCode: 'RETURNED',
-				details,
-			},
-		})
-
-		DomainEvents.dispatchEventsForAggregate(order.id)
-	}
-
-	async setStatusDelivered({
+	async saveStatus({
 		order,
+		previousStatusCode,
+		previousDeliveryPersonId,
+		creatorId,
 		details,
 		attachmentId,
-	}: OrderStatusWithDetailsAndAttachment) {
+	}: SaveStatusParams) {
 		const data = PrismaOrderMapper.toPrisma(order)
 
-		const updatedOrder = await this.prisma.order.update({
-			where: {
-				id: data.id,
-			},
-			data,
-		})
+		try {
+			await this.prisma.$transaction(async (transaction) => {
+				const updatedOrders = await transaction.order.updateMany({
+					where: {
+						id: data.id,
+						currentStatusCode: previousStatusCode,
+						deliveryPersonId: previousDeliveryPersonId,
+					},
+					data,
+				})
 
-		const addedStatus = await this.prisma.status.create({
-			data: {
-				orderId: updatedOrder.id,
-				creatorId: updatedOrder.deliveryPersonId ?? updatedOrder.creatorId,
-				currentLocationId: updatedOrder.currentLocationId,
-				statusCode: 'DELIVERED',
-				details,
-			},
-		})
+				if (updatedOrders.count === 0) {
+					throw new StaleDataError()
+				}
 
-		await this.prisma.attachment.update({
-			where: {
-				id: attachmentId,
-			},
-			data: {
-				orderStatusId: addedStatus.id,
-			},
-		})
+				const status = await transaction.status.create({
+					data: {
+						orderId: order.id.toString(),
+						creatorId,
+						currentLocationId: data.currentLocationId,
+						statusCode: order.currentStatusCode,
+						details,
+					},
+				})
 
-		DomainEvents.dispatchEventsForAggregate(order.id)
+				if (!attachmentId) {
+					return
+				}
+
+				const updatedAttachments = await transaction.attachment.updateMany({
+					where: {
+						id: attachmentId,
+						orderStatusId: null,
+					},
+					data: {
+						orderStatusId: status.id,
+					},
+				})
+
+				if (updatedAttachments.count === 0) {
+					throw new StaleDataError()
+				}
+			})
+		} catch (error) {
+			if (error instanceof StaleDataError) {
+				return false
+			}
+
+			throw error
+		}
+
+		DomainEvents.dispatchEventsForAggregate(order)
+
+		return true
 	}
 }

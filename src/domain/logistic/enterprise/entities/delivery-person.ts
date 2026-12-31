@@ -13,6 +13,7 @@ export class DeliveryPerson extends Person<DeliveryPersonProps> {
 
 	deletePerson() {
 		this.props.deletedAt = new Date()
+		this.revokeSessions()
 	}
 
 	recoverPerson() {

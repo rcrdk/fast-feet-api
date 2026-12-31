@@ -1,8 +1,8 @@
 import {
 	CanActivate,
 	ExecutionContext,
+	ForbiddenException,
 	Injectable,
-	UnauthorizedException,
 } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 
@@ -27,7 +27,7 @@ export class UserRolesGuard implements CanActivate {
 		const { user } = context.switchToHttp().getRequest()
 
 		if (!requiredRoles.includes(user.role)) {
-			throw new UnauthorizedException('Access not allowed.')
+			throw new ForbiddenException('Access not allowed.')
 		}
 
 		return true

@@ -3,8 +3,6 @@ import { FakeHasher } from 'test/cryptography/fake-hasher'
 import { makeAdministrator } from 'test/factories/make-administrator'
 import { InMemoryAdministratorRepository } from 'test/repositories/in-memory-administrator.repository'
 
-import { UnauthorizedError } from '@/core/errors/unauthorized-error'
-
 import { InvalidCredentialsError } from '../errors/invalid-credentials-error'
 import { AuthenticateAdministratorUseCase } from './authenticate'
 
@@ -90,6 +88,6 @@ describe('authenticate administrator', () => {
 		})
 
 		expect(result.isLeft()).toBe(true)
-		expect(result.value).toBeInstanceOf(UnauthorizedError)
+		expect(result.value).toBeInstanceOf(InvalidCredentialsError)
 	})
 })

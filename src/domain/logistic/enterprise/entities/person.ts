@@ -10,6 +10,7 @@ export interface PersonProps {
 	city: string
 	state: string
 	role: UserRoles
+	sessionVersion?: number
 }
 
 export class Person<Props extends PersonProps> extends Entity<Props> {
@@ -71,5 +72,14 @@ export class Person<Props extends PersonProps> extends Entity<Props> {
 
 	get role() {
 		return this.props.role
+	}
+
+	get sessionVersion() {
+		return this.props.sessionVersion ?? 0
+	}
+
+	/** Ends every open session: tokens carry the version they were signed with. */
+	revokeSessions() {
+		this.props.sessionVersion = this.sessionVersion + 1
 	}
 }

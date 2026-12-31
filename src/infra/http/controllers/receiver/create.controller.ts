@@ -3,19 +3,21 @@ import { z } from 'zod'
 
 import { CreateReceiverUseCase } from '@/domain/logistic/application/use-cases/receiver/create'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
+import { emailField, requiredText } from '@/infra/http/schemas/fields'
 
 const createReceiverBodySchema = z.object({
-	name: z.string(),
-	documentNumber: z.string(),
-	phone: z.string(),
-	email: z.string(),
-	address: z.string(),
-	city: z.string(),
-	state: z.string(),
-	neighborhood: z.string(),
-	zipCode: z.string(),
-	reference: z.string().optional(),
+	name: requiredText,
+	documentNumber: requiredText,
+	phone: requiredText,
+	email: emailField,
+	address: requiredText,
+	city: requiredText,
+	state: requiredText,
+	neighborhood: requiredText,
+	zipCode: requiredText,
+	reference: requiredText.optional(),
 })
 
 type CreateReceiverBodySchema = z.infer<typeof createReceiverBodySchema>
@@ -42,7 +44,7 @@ export class CreateReceiverController {
 			reference,
 		} = body
 
-		await this.createReceiver.execute({
+		const result = await this.createReceiver.execute({
 			name,
 			documentNumber,
 			phone,
@@ -54,5 +56,9 @@ export class CreateReceiverController {
 			zipCode,
 			reference,
 		})
+
+		if (result.isLeft()) {
+			throw toHttpException(result.value)
+		}
 	}
 }

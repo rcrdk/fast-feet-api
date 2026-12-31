@@ -1,14 +1,8 @@
-import {
-	BadRequestException,
-	Controller,
-	Get,
-	HttpCode,
-	Query,
-} from '@nestjs/common'
+import { Controller, Get, HttpCode, Query } from '@nestjs/common'
 
 import { FetchDistributionCenterUseCase } from '@/domain/logistic/application/use-cases/distribution-center/fetch'
-import { MinQuerySearchNotProviedError } from '@/domain/logistic/application/use-cases/errors/expected-one-search-param-error'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 
 import { ZodValidationBooleanPipe } from '../../pipes/zod-validation-boolean.pipe'
 import { ZodValidationPagePipe } from '../../pipes/zod-validation-page.pipe'
@@ -39,14 +33,7 @@ export class FetchDistributionCenterController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				case MinQuerySearchNotProviedError:
-					throw new BadRequestException(error.message)
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 
 		return {

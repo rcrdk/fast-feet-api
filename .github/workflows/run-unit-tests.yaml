@@ -1,14 +1,28 @@
 name: Run Unit Tests
-on: [push]
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   run-unit-tests:
     name: Run Unit Tests
     runs-on: ubuntu-latest
-    steps: 
+    timeout-minutes: 10
+    steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
+          cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run test:ts
       - run: npm run test
+      - run: npm run build

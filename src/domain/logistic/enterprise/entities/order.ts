@@ -5,6 +5,32 @@ import { Optional } from '@/core/types/optional'
 
 import { OrderStatusChangedEvent } from '../events/order-status-changed-event'
 
+const ALLOWED_TRANSITIONS: Record<OrderStatusCode, OrderStatusCode[]> = {
+	POSTED: ['PICKED', 'CANCELED'],
+	AWAITING_PICK_UP: ['PICKED', 'CANCELED'],
+	PICKED: [
+		'TRANSFER_PROGRESS',
+		'ON_ROUTE',
+		'DELIVERED',
+		'RETURNED',
+		'CANCELED',
+	],
+	TRANSFER_PROGRESS: ['TRANSFER_FINISHED', 'RETURNED', 'CANCELED'],
+	TRANSFER_FINISHED: ['TRANSFER_PROGRESS', 'ON_ROUTE', 'RETURNED', 'CANCELED'],
+	// Another delivery attempt repeats "ON_ROUTE"
+	ON_ROUTE: ['ON_ROUTE', 'DELIVERED', 'RETURNED', 'CANCELED'],
+	// A canceled package still has to go back to where it came from
+	CANCELED: ['RETURNED'],
+	DELIVERED: [],
+	RETURNED: [],
+}
+
+const FINISHED_STATUSES: OrderStatusCode[] = [
+	'DELIVERED',
+	'CANCELED',
+	'RETURNED',
+]
+
 export interface OrderProps {
 	creatorId: UniqueEntityId
 	deliveryPersonId?: UniqueEntityId | null
@@ -59,9 +85,24 @@ export class Order extends AggregateRoot<OrderProps> {
 		return this.props.currentStatusCode
 	}
 
-	set currentStatusCode(currentStatusCode: OrderStatusCode) {
-		this.props.currentStatusCode = currentStatusCode
+	get isFinished() {
+		return FINISHED_STATUSES.includes(this.props.currentStatusCode)
+	}
+
+	canChangeTo(statusCode: OrderStatusCode) {
+		return ALLOWED_TRANSITIONS[this.props.currentStatusCode].includes(
+			statusCode,
+		)
+	}
+
+	changeStatus(statusCode: OrderStatusCode) {
+		if (statusCode === 'RETURNED') {
+			this.props.currentLocationId = this.props.originLocationId
+		}
+
+		this.props.currentStatusCode = statusCode
 		this.touch()
+		this.addDomainEvent(new OrderStatusChangedEvent(this))
 	}
 
 	private touch() {
@@ -83,7 +124,10 @@ export class Order extends AggregateRoot<OrderProps> {
 			id,
 		)
 
-		order.addDomainEvent(new OrderStatusChangedEvent(order))
+		// An id means the order was loaded from the database, so nothing changed
+		if (!id) {
+			order.addDomainEvent(new OrderStatusChangedEvent(order))
+		}
 
 		return order
 	}

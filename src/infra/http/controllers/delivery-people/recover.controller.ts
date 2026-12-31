@@ -1,5 +1,4 @@
 import {
-	BadRequestException,
 	Controller,
 	HttpCode,
 	Param,
@@ -9,6 +8,7 @@ import {
 
 import { RecoverDeliveryPersonUseCase } from '@/domain/logistic/application/use-cases/delivery-person/recover'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 
 @Controller('/delivery-people/:personId/recover')
 export class RecoverDeliveryPersonAccountController {
@@ -23,12 +23,7 @@ export class RecoverDeliveryPersonAccountController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 	}
 }

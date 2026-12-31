@@ -3,8 +3,6 @@ import { FakeHasher } from 'test/cryptography/fake-hasher'
 import { makeDeliveryPerson } from 'test/factories/make-delivery-person'
 import { InMemoryDeliveryPersonRepository } from 'test/repositories/in-memory-delivery-person.repository'
 
-import { UnauthorizedError } from '@/core/errors/unauthorized-error'
-
 import { InvalidCredentialsError } from '../errors/invalid-credentials-error'
 import { AuthenticateDeliveryPersonUseCase } from './authenticate'
 
@@ -90,7 +88,7 @@ describe('authenticate delivery person', () => {
 		})
 
 		expect(result.isLeft()).toBe(true)
-		expect(result.value).toBeInstanceOf(UnauthorizedError)
+		expect(result.value).toBeInstanceOf(InvalidCredentialsError)
 	})
 
 	it('should not be able to authenticate with a deleted account', async () => {
@@ -108,6 +106,6 @@ describe('authenticate delivery person', () => {
 		})
 
 		expect(result.isLeft()).toBe(true)
-		expect(result.value).toBeInstanceOf(UnauthorizedError)
+		expect(result.value).toBeInstanceOf(InvalidCredentialsError)
 	})
 })

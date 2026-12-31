@@ -35,7 +35,11 @@ describe('recover receiver (e2e)', () => {
 
 	test('[PATCH] /receivers/:receiverId/recover', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		const newReceiver = await receiverFactory.makePrismaReceiver({
 			deletedAt: new Date(),

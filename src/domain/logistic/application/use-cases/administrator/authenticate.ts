@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
 import { Either, left, right } from '@/core/either'
-import { UnauthorizedError } from '@/core/errors/unauthorized-error'
 
 import { Encrypter } from '../../cryptography/encrypter'
 import { HashComparer } from '../../cryptography/hash-comparer'
@@ -14,7 +13,7 @@ interface AuthenticateAdministratorUseCaseRequest {
 }
 
 type AuthenticateAdministratorUseCaseResponse = Either<
-	InvalidCredentialsError | UnauthorizedError,
+	InvalidCredentialsError,
 	{
 		accessToken: string
 	}
@@ -35,12 +34,8 @@ export class AuthenticateAdministratorUseCase {
 		// eslint-disable-next-line prettier/prettier
 		const administrator = await this.administratorRepository.findByDocumentNumber(documentNumber)
 
-		if (!administrator) {
+		if (!administrator || administrator.role !== 'ADMINISTRATOR') {
 			return left(new InvalidCredentialsError())
-		}
-
-		if (administrator.role === 'DELIVERY_PERSON') {
-			return left(new UnauthorizedError())
 		}
 
 		const hasValidPassword = await this.hashComparer.compare(
@@ -55,6 +50,7 @@ export class AuthenticateAdministratorUseCase {
 		const accessToken = await this.encrypter.encrypt({
 			role: administrator.role,
 			sub: administrator.id.toString(),
+			sessionVersion: administrator.sessionVersion,
 		})
 
 		return right({ accessToken })

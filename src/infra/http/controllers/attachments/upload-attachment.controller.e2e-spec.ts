@@ -3,7 +3,9 @@ import { JwtService } from '@nestjs/jwt'
 import { Test } from '@nestjs/testing'
 import request from 'supertest'
 import { AdministratorFactory } from 'test/factories/make-administrator'
+import { FakeUploader } from 'test/storage/fake-uploader'
 
+import { Uploader } from '@/domain/logistic/application/storage/uploader'
 import { AppModule } from '@/infra/app.module'
 import { DatabaseModule } from '@/infra/database/database.module'
 
@@ -16,7 +18,10 @@ describe('upload attachemnt (e2e)', () => {
 		const moduleRef = await Test.createTestingModule({
 			imports: [AppModule, DatabaseModule],
 			providers: [AdministratorFactory],
-		}).compile()
+		})
+			.overrideProvider(Uploader)
+			.useClass(FakeUploader)
+			.compile()
 
 		app = moduleRef.createNestApplication()
 		administratorFactory = moduleRef.get(AdministratorFactory)
@@ -27,7 +32,11 @@ describe('upload attachemnt (e2e)', () => {
 
 	test('[POST] /attachments', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ sub: user.id.toString(), role: user.role })
+		const accessToken = jwt.sign({
+			sub: user.id.toString(),
+			role: user.role,
+			sessionVersion: 0,
+		})
 
 		const response = await request(app.getHttpServer())
 			.post('/attachments')

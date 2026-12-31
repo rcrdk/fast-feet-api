@@ -1,67 +1,47 @@
-/* eslint-disable prettier/prettier */
 import { Injectable } from '@nestjs/common'
 
-import { Either, left, right } from '@/core/either'
-import { UniqueEntityId } from '@/core/entities/unique-entity-id'
 import { ResourceNotFoundError } from '@/core/errors/resource-not-found-error'
-import { UnauthorizedError } from '@/core/errors/unauthorized-error'
 
 import { DeliveryPersonRepository } from '../../repositories/delivery-person.repository'
 import { DistributionCenterRepository } from '../../repositories/distribution-center.repository'
 import { OrderRepository } from '../../repositories/order.repository'
+import {
+	SetOrderStatus,
+	SetOrderStatusRequest,
+	SetOrderStatusResponse,
+} from './set-order-status'
 
-interface SetOrderStatusTransferProgressUseCaseRequest {
-	orderId: string
-	deliveryPersonId: string
+interface SetOrderStatusTransferProgressRequest extends SetOrderStatusRequest {
 	nextLocationId: string
 }
 
-type SetOrderStatusTransferProgressUseCaseResponse = Either<
-	ResourceNotFoundError | UnauthorizedError,
-	object
->
-
 @Injectable()
-export class SetOrderStatusTransferProgressUseCase {
+export class SetOrderStatusTransferProgressUseCase extends SetOrderStatus {
 	constructor(
-		private orderRepository: OrderRepository,
-		private deliveryPersonRepository: DeliveryPersonRepository,
+		orderRepository: OrderRepository,
+		deliveryPersonRepository: DeliveryPersonRepository,
 		private distributionCenterRepository: DistributionCenterRepository,
-	) {}
+	) {
+		super(orderRepository, deliveryPersonRepository)
+	}
 
-	async execute({
-		orderId,
-		deliveryPersonId,
+	execute({
 		nextLocationId,
-	}: SetOrderStatusTransferProgressUseCaseRequest): Promise<SetOrderStatusTransferProgressUseCaseResponse> {
-		const order = await this.orderRepository.findById(orderId)
-		
-		if (!order) {
-			return left(new ResourceNotFoundError())
-		}
+		...request
+	}: SetOrderStatusTransferProgressRequest): Promise<SetOrderStatusResponse> {
+		return this.setStatus({
+			...request,
+			statusCode: 'TRANSFER_PROGRESS',
+			currentLocationId: nextLocationId,
+			validate: () => this.validateLocation(nextLocationId),
+		})
+	}
 
-		if (order.deliveryPersonId && deliveryPersonId !== order.deliveryPersonId.toString()) {
-			return left(new UnauthorizedError())
-		}
-		
-		const deliveryPerson = await this.deliveryPersonRepository.findById(deliveryPersonId)
+	private async validateLocation(locationId: string) {
+		const location =
+			await this.distributionCenterRepository.findById(locationId)
+		const isAvailable = location && !location.deletedAt
 
-		if (!deliveryPerson) {
-			return left(new ResourceNotFoundError())
-		}
-
-		const nextLocation = await this.distributionCenterRepository.findById(nextLocationId)
-
-		if (!nextLocation) {
-			return left(new ResourceNotFoundError())
-		}
-
-		order.deliveryPersonId = new UniqueEntityId(deliveryPersonId)
-		order.currentLocationId = new UniqueEntityId(nextLocationId)
-		order.currentStatusCode = 'TRANSFER_PROGRESS'
-		
-		await this.orderRepository.setStatusTransferProgress(order)
-
-		return right({})
+		return isAvailable ? null : new ResourceNotFoundError()
 	}
 }

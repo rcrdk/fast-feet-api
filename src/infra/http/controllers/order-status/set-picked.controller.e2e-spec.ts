@@ -57,6 +57,7 @@ describe('set order status as picked (e2e)', () => {
 		const accessToken = jwt.sign({
 			role: deliveryPerson.role,
 			sub: deliveryPerson.id.toString(),
+			sessionVersion: 0,
 		})
 
 		const administrator = await administratorFactory.makePrismaAdministrator()

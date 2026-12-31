@@ -1,14 +1,8 @@
-import {
-	BadRequestException,
-	Controller,
-	Get,
-	HttpCode,
-	Query,
-} from '@nestjs/common'
+import { Controller, Get, HttpCode, Query } from '@nestjs/common'
 
-import { MinQuerySearchNotProviedError } from '@/domain/logistic/application/use-cases/errors/expected-one-search-param-error'
 import { FetchReceiversUseCase } from '@/domain/logistic/application/use-cases/receiver/fetch'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 
 import { ZodValidationBooleanPipe } from '../../pipes/zod-validation-boolean.pipe'
 import { ZodValidationPagePipe } from '../../pipes/zod-validation-page.pipe'
@@ -37,14 +31,7 @@ export class FetchReceiversController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				case MinQuerySearchNotProviedError:
-					throw new BadRequestException(error.message)
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 
 		return {

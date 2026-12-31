@@ -5,6 +5,7 @@ import request from 'supertest'
 import { AdministratorFactory } from 'test/factories/make-administrator'
 
 import { AppModule } from '@/infra/app.module'
+import { configureApp } from '@/infra/configure-app'
 import { DatabaseModule } from '@/infra/database/database.module'
 
 describe('authenticate administrator (e2e)', () => {
@@ -18,6 +19,7 @@ describe('authenticate administrator (e2e)', () => {
 		}).compile()
 
 		app = moduleRef.createNestApplication()
+		configureApp(app)
 
 		administratorFactory = moduleRef.get(AdministratorFactory)
 

@@ -10,19 +10,28 @@ import { OrderFactory } from 'test/factories/make-order'
 import { ReceiverFactory } from 'test/factories/make-receiver'
 
 import { UniqueEntityId } from '@/core/entities/unique-entity-id'
+import { OrderStatusCode } from '@/core/repositories/statuses'
 import { AppModule } from '@/infra/app.module'
 import { DatabaseModule } from '@/infra/database/database.module'
 import { PrismaService } from '@/infra/database/prisma/prisma.service'
 
 const STATUS_ROUTES = [
-	{ route: 'picked', statusCode: 'PICKED' },
-	{ route: 'transfer-progress', statusCode: 'TRANSFER_PROGRESS' },
-	{ route: 'transfer-finished', statusCode: 'TRANSFER_FINISHED' },
-	{ route: 'on-route', statusCode: 'ON_ROUTE' },
-	{ route: 'delivered', statusCode: 'DELIVERED' },
-	{ route: 'returned', statusCode: 'RETURNED' },
-	{ route: 'canceled', statusCode: 'CANCELED' },
-]
+	{ route: 'picked', from: 'POSTED', statusCode: 'PICKED' },
+	{
+		route: 'transfer-progress',
+		from: 'PICKED',
+		statusCode: 'TRANSFER_PROGRESS',
+	},
+	{
+		route: 'transfer-finished',
+		from: 'TRANSFER_PROGRESS',
+		statusCode: 'TRANSFER_FINISHED',
+	},
+	{ route: 'on-route', from: 'PICKED', statusCode: 'ON_ROUTE' },
+	{ route: 'delivered', from: 'ON_ROUTE', statusCode: 'DELIVERED' },
+	{ route: 'returned', from: 'ON_ROUTE', statusCode: 'RETURNED' },
+	{ route: 'canceled', from: 'PICKED', statusCode: 'CANCELED' },
+] as const
 
 describe('set order status ownership (e2e)', () => {
 	let app: INestApplication
@@ -67,14 +76,19 @@ describe('set order status ownership (e2e)', () => {
 		await app.close()
 	})
 
-	async function makeScenario(options: { isAssigned: boolean }) {
+	async function makeScenario(options: {
+		isAssigned: boolean
+		from: OrderStatusCode
+	}) {
 		const administrator = await administratorFactory.makePrismaAdministrator()
 		const receiver = await receiverFactory.makePrismaReceiver()
 		const distributionCenter =
 			await distributionCenterFactory.makePrismaDistributionCenter()
 		const owner = await deliveryPersonFactory.makeDeliveryPerson()
 		const otherPerson = await deliveryPersonFactory.makeDeliveryPerson()
-		const attachment = await attachmentFactory.makePrismaAttachment()
+		const attachment = await attachmentFactory.makePrismaAttachment({
+			uploaderId: owner.id,
+		})
 
 		const order = await orderFactory.makePrismaOrder({
 			creatorId: administrator.id,
@@ -84,7 +98,7 @@ describe('set order status ownership (e2e)', () => {
 			deliveryPersonId: options.isAssigned
 				? new UniqueEntityId(owner.id.toString())
 				: null,
-			currentStatusCode: 'POSTED',
+			currentStatusCode: options.isAssigned ? options.from : 'POSTED',
 		})
 
 		return {
@@ -102,15 +116,20 @@ describe('set order status ownership (e2e)', () => {
 	}
 
 	function signToken(user: { id: UniqueEntityId; role: string }) {
-		return jwt.sign({ role: user.role, sub: user.id.toString() })
+		return jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 	}
 
-	describe.each(STATUS_ROUTES)('$route', ({ route, statusCode }) => {
+	describe.each(STATUS_ROUTES)('$route', ({ route, from, statusCode }) => {
 		it.each([{ isAssigned: true }, { isAssigned: false }])(
 			'should not let a delivery person act as another one (assigned: $isAssigned)',
 			async ({ isAssigned }) => {
 				const { owner, otherPerson, orderId, body } = await makeScenario({
 					isAssigned,
+					from,
 				})
 
 				const response = await request(app.getHttpServer())
@@ -120,9 +139,9 @@ describe('set order status ownership (e2e)', () => {
 
 				const order = await prisma.order.findUnique({ where: { id: orderId } })
 
-				expect(response.statusCode).toEqual(401)
+				expect(response.statusCode).toEqual(403)
 				expect(order).toMatchObject({
-					currentStatusCode: 'POSTED',
+					currentStatusCode: isAssigned ? from : 'POSTED',
 					deliveryPersonId: isAssigned ? owner.id.toString() : null,
 				})
 			},
@@ -131,6 +150,7 @@ describe('set order status ownership (e2e)', () => {
 		it('should let an administrator act for the delivery person', async () => {
 			const { administrator, owner, orderId, body } = await makeScenario({
 				isAssigned: true,
+				from,
 			})
 
 			const response = await request(app.getHttpServer())
@@ -148,7 +168,10 @@ describe('set order status ownership (e2e)', () => {
 		})
 
 		it('should let a delivery person update an order without sending an id', async () => {
-			const { owner, orderId, body } = await makeScenario({ isAssigned: true })
+			const { owner, orderId, body } = await makeScenario({
+				isAssigned: true,
+				from,
+			})
 
 			const response = await request(app.getHttpServer())
 				.patch(`/orders/${orderId}/set-status/${route}`)
