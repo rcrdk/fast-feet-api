@@ -21,12 +21,14 @@ model User {
     state          String
     city           String
     password       String
-    role           UserRole? @default(DELIVERY_PERSON)
+    role           UserRole  @default(DELIVERY_PERSON)
+    sessionVersion Int       @default(0) @map("session_version")
     deletedAt      DateTime? @map("deleted_at")
 
     status              Status[]
-    orderCreator        Order[]  @relation("creator")
-    orderDeliveryPerson Order[]  @relation("delivery")
+    attachments         Attachment[]
+    orderCreator        Order[]      @relation("creator")
+    orderDeliveryPerson Order[]      @relation("delivery")
 
     @@map("users")
 }
@@ -97,6 +99,10 @@ model Order {
 
     orderStatus Status[]
 
+    @@index([deliveryPersonId])
+    @@index([receiverId])
+    @@index([currentLocationId])
+    @@index([currentStatusCode])
     @@map("orders")
 }
 
@@ -116,6 +122,7 @@ model Status {
 
     attachments Attachment[]
 
+    @@index([orderId])
     @@map("orders_statuses")
 }
 
@@ -123,9 +130,12 @@ model Attachment {
     id            String  @id @default(uuid())
     url           String
     orderStatusId String? @map("order_status_id")
+    uploaderId    String? @map("uploader_id")
 
     orderStatus Status? @relation(fields: [orderStatusId], references: [id])
+    uploader    User?   @relation(fields: [uploaderId], references: [id])
 
+    @@index([orderStatusId])
     @@map("orders_attachments")
 }
 

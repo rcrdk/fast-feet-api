@@ -1,23 +1,17 @@
-import {
-	BadRequestException,
-	Body,
-	Controller,
-	HttpCode,
-	Post,
-	Res,
-	UnauthorizedException,
-	UsePipes,
-} from '@nestjs/common'
+import { Body, Controller, HttpCode, Post, Res, UsePipes } from '@nestjs/common'
 import { Response } from 'express'
 import { z } from 'zod'
 
 import { AuthenticateDeliveryPersonUseCase } from '@/domain/logistic/application/use-cases/delivery-person/authenticate'
-import { InvalidCredentialsError } from '@/domain/logistic/application/use-cases/errors/invalid-credentials-error'
 import { Public } from '@/infra/auth/public.decorator'
+import { setSessionCookie } from '@/infra/auth/session'
+import { SignInLimiter } from '@/infra/auth/sign-in-limiter'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
+import { requiredText } from '@/infra/http/schemas/fields'
 
 const authenticateBodySchema = z.object({
-	documentNumber: z.string(),
+	documentNumber: requiredText,
 	password: z.string(),
 })
 
@@ -28,6 +22,7 @@ type AuthenticateBodySchema = z.infer<typeof authenticateBodySchema>
 export class AuthenticateDeliveryPersonController {
 	constructor(
 		private authenticateDeliveryPerson: AuthenticateDeliveryPersonUseCase,
+		private signInLimiter: SignInLimiter,
 	) {}
 
 	@Post()
@@ -39,38 +34,23 @@ export class AuthenticateDeliveryPersonController {
 	) {
 		const { documentNumber, password } = body
 
+		this.signInLimiter.consume('DELIVERY_PERSON', documentNumber)
+
 		const result = await this.authenticateDeliveryPerson.execute({
 			documentNumber,
 			password,
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				case InvalidCredentialsError:
-					throw new UnauthorizedException(error.message)
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
+
+		this.signInLimiter.reset('DELIVERY_PERSON', documentNumber)
 
 		const { accessToken } = result.value
 
-		if (process.env.NODE_ENV === 'test') {
-			res.send({
-				access_token: accessToken,
-			})
-		} else {
-			res
-				.cookie('Authentication', accessToken, {
-					httpOnly: true,
-					secure: true,
-					signed: true,
-				})
-				.send({
-					access_token: accessToken,
-				})
-		}
+		setSessionCookie(res, accessToken)
+
+		return { access_token: accessToken }
 	}
 }

@@ -12,9 +12,7 @@ import {
 	FindManyByFiltersParams,
 	FindManyByReceiverParams,
 	OrderRepository,
-	OrderStatusWithDetails,
-	OrderStatusWithDetailsAndAttachment,
-	UpdateDeliveryPersonParams,
+	SaveStatusParams,
 } from '@/domain/logistic/application/repositories/order.repository'
 import { Administrator } from '@/domain/logistic/enterprise/entities/administrator'
 import { DeliveryPerson } from '@/domain/logistic/enterprise/entities/delivery-person'
@@ -473,22 +471,7 @@ export class InMemoryOrderRepository implements OrderRepository {
 			}),
 		)
 
-		DomainEvents.dispatchEventsForAggregate(data.id)
-	}
-
-	async updateDeliveryPerson({ data, authPersonId }: UpdateDeliveryPersonParams) {
-		const index = this.items.findIndex((item) => item.id === data.id)
-
-		this.items[index] = data
-
-		this.orderStatusRepository.create(
-			OrderStatus.create({
-				orderId: data.id,
-				creatorId: new UniqueEntityId(authPersonId),
-				currentLocationId: data.currentLocationId,
-				statusCode: data.deliveryPersonId ? 'PICKED' : 'AWAITING_PICK_UP',
-			})
-		)
+		DomainEvents.dispatchEventsForAggregate(data)
 	}
 
 	async delete(data: Order) {
@@ -499,106 +482,23 @@ export class InMemoryOrderRepository implements OrderRepository {
 		this.orderStatusRepository.deleteMany(orderId)
 	}
 
-	async setStatusPicked(data: Order) {
-		const index = this.items.findIndex((item) => item.id === data.id)
-		this.items[index] = data
-
-		this.orderStatusRepository.create(
-			OrderStatus.create({
-				orderId: data.id,
-				creatorId: data.deliveryPersonId ?? data.creatorId,
-				currentLocationId: data.currentLocationId,
-				statusCode: 'PICKED',
-			})
-		)
-	}
-
-	async setStatusTransferProgress(data: Order) {
-		const index = this.items.findIndex((item) => item.id === data.id)
-		this.items[index] = data
-
-		this.orderStatusRepository.create(
-			OrderStatus.create({
-				orderId: data.id,
-				creatorId: data.deliveryPersonId ?? data.creatorId,
-				currentLocationId: data.currentLocationId,
-				statusCode: 'TRANSFER_PROGRESS',
-			})
-		)
-	}
-
-	async setStatusTransferFinished(data: Order) {
-		const index = this.items.findIndex((item) => item.id === data.id)
-		this.items[index] = data
-
-		this.orderStatusRepository.create(
-			OrderStatus.create({
-				orderId: data.id,
-				creatorId: data.deliveryPersonId ?? data.creatorId,
-				currentLocationId: data.currentLocationId,
-				statusCode: 'TRANSFER_FINISHED',
-			})
-		)
-	}
-
-	async setStatusOnRoute({ order, details }: OrderStatusWithDetails) {
-		const index = this.items.findIndex((item) => item.id === order.id)
+	async saveStatus({ order, creatorId, details, attachmentId }: SaveStatusParams) {
+		const index = this.items.findIndex((item) => item.id.equals(order.id))
 		this.items[index] = order
 
 		this.orderStatusRepository.create(
 			OrderStatus.create({
 				orderId: order.id,
-				creatorId: order.deliveryPersonId ?? order.creatorId,
+				creatorId: new UniqueEntityId(creatorId),
 				currentLocationId: order.currentLocationId,
-				statusCode: 'ON_ROUTE',
+				statusCode: order.currentStatusCode,
+				attachmentId: attachmentId ? new UniqueEntityId(attachmentId) : undefined,
 				details,
 			})
 		)
-	}
 
-	async setStatusCanceled({ order, details }: OrderStatusWithDetails) {
-		const index = this.items.findIndex((item) => item.id === order.id)
-		this.items[index] = order
+		DomainEvents.dispatchEventsForAggregate(order)
 
-		this.orderStatusRepository.create(
-			OrderStatus.create({
-				orderId: order.id,
-				creatorId: order.deliveryPersonId ?? order.creatorId,
-				currentLocationId: order.currentLocationId,
-				statusCode: 'CANCELED',
-				details,
-			})
-		)
-	}
-
-	async setStatusReturned({ order, details }: OrderStatusWithDetails) {
-		const index = this.items.findIndex((item) => item.id === order.id)
-		this.items[index] = order
-
-		this.orderStatusRepository.create(
-			OrderStatus.create({
-				orderId: order.id,
-				creatorId: order.deliveryPersonId ?? order.creatorId,
-				currentLocationId: order.currentLocationId,
-				statusCode: 'RETURNED',
-				details,
-			})
-		)
-	}
-
-	async setStatusDelivered({ order, details, attachmentId }: OrderStatusWithDetailsAndAttachment) {
-		const index = this.items.findIndex((item) => item.id === order.id)
-		this.items[index] = order
-
-		this.orderStatusRepository.create(
-			OrderStatus.create({
-				orderId: order.id,
-				creatorId: order.deliveryPersonId ?? order.creatorId,
-				currentLocationId: undefined,
-				statusCode: 'DELIVERED',
-				attachmentId: new UniqueEntityId(attachmentId),
-				details,
-			})
-		)
+		return true
 	}
 }

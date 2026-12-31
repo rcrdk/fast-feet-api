@@ -2,6 +2,8 @@ import { BadRequestException, PipeTransform } from '@nestjs/common'
 import { z, ZodError } from 'zod'
 import { fromZodError } from 'zod-validation-error'
 
+const MAX_PAGE = 100_000
+
 /**
  * @param page
  * @returns transforms string into a number of current list page
@@ -9,7 +11,13 @@ import { fromZodError } from 'zod-validation-error'
  */
 export class ZodValidationPagePipe implements PipeTransform {
 	transform(value: string) {
-		const schema = z.coerce.number().min(1).optional().default(1)
+		const schema = z.coerce
+			.number()
+			.int()
+			.min(1)
+			.max(MAX_PAGE)
+			.optional()
+			.default(1)
 
 		try {
 			const parsedValue = schema.parse(value)

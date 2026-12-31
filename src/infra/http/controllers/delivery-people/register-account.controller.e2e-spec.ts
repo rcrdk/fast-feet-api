@@ -32,7 +32,11 @@ describe('create delivery person account (e2e)', () => {
 
 	test('[POST] /delivery-people', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		const response = await request(app.getHttpServer())
 			.post('/delivery-people')
@@ -40,7 +44,7 @@ describe('create delivery person account (e2e)', () => {
 			.send({
 				name: 'John Doe',
 				documentNumber: '999.999.999-99',
-				password: '123456',
+				password: '12345678',
 				email: 'john@doe.com',
 				phone: '(99) 9999-9999',
 				city: 'Timbó',

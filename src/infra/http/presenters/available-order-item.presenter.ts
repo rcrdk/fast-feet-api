@@ -1,5 +1,7 @@
 import { AvailableOrderItem } from '@/domain/logistic/enterprise/entities/value-objects/available-order-item'
 
+import { ReceiverAreaPresenter } from './receiver-area.presenter'
+
 export class AvailableOrderItemPresenter {
 	static toHttp(details: AvailableOrderItem) {
 		return {
@@ -14,19 +16,7 @@ export class AvailableOrderItemPresenter {
 				city: details.currentLocation.city,
 				state: details.currentLocation.state,
 			},
-			receiver: {
-				receiverId: details.receiver.receiverId.toString(),
-				name: details.receiver.name,
-				documentNumber: details.receiver.documentNumber,
-				phone: details.receiver.phone,
-				email: details.receiver.email,
-				address: details.receiver.address,
-				city: details.receiver.city,
-				state: details.receiver.state,
-				neighborhood: details.receiver.neighborhood,
-				zipCode: details.receiver.zipCode,
-				reference: details.receiver.reference,
-			},
+			receiver: ReceiverAreaPresenter.toHttp(details.receiver),
 		}
 	}
 }

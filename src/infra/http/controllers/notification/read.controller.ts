@@ -1,15 +1,14 @@
 import {
-	BadRequestException,
 	Controller,
 	HttpCode,
 	Param,
+	ParseUUIDPipe,
 	Patch,
 } from '@nestjs/common'
 
 import { ReadNotificationUseCase } from '@/domain/notification/application/use-cases/read-notification'
-import { CurrentUser } from '@/infra/auth/current-user.decorator'
-import { UserPayload } from '@/infra/auth/jwt.strategy'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 
 import { NotificationPresenter } from '../../presenters/notification.presenter'
 
@@ -19,17 +18,14 @@ export class ReadNotificationController {
 
 	@Patch()
 	@HttpCode(200)
-	@Roles('ADMINISTRATOR', 'DELIVERY_PERSON')
-	async handle(
-		@CurrentUser() user: UserPayload,
-		@Param('notificationId') notificationId: string,
-	) {
+	@Roles('ADMINISTRATOR')
+	async handle(@Param('notificationId', ParseUUIDPipe) notificationId: string) {
 		const result = await this.readNotification.execute({
 			notificationId,
 		})
 
 		if (result.isLeft()) {
-			throw new BadRequestException()
+			throw toHttpException(result.value)
 		}
 
 		return {

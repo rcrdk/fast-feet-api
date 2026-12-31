@@ -23,6 +23,7 @@ describe('Upload and create attachment', () => {
 			fileName: 'profile.png',
 			fileType: 'image/png',
 			body: Buffer.from(''),
+			uploaderId: 'dp-01',
 		})
 
 		expect(result.isRight()).toBe(true)
@@ -41,6 +42,7 @@ describe('Upload and create attachment', () => {
 			fileName: 'profile.webp',
 			fileType: 'image/webp',
 			body: Buffer.from(''),
+			uploaderId: 'dp-01',
 		})
 
 		expect(result.isLeft()).toBe(true)

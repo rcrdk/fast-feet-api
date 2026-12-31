@@ -74,6 +74,7 @@ describe('view a order', () => {
 
 		expect(result.isRight()).toBe(true)
 		expect(result.value).toEqual({
+			canSeeReceiver: true,
 			order: expect.objectContaining({
 				orderId: order.id,
 			}),
@@ -110,6 +111,7 @@ describe('view a order', () => {
 
 		expect(result.isRight()).toBe(true)
 		expect(result.value).toEqual({
+			canSeeReceiver: true,
 			order: expect.objectContaining({
 				orderId: order.id,
 			}),
@@ -188,6 +190,7 @@ describe('view a order', () => {
 
 		expect(resultOne.isRight()).toBe(true)
 		expect(resultOne.value).toEqual({
+			canSeeReceiver: false,
 			order: expect.objectContaining({
 				orderId: orderOne.id,
 			}),
@@ -201,6 +204,7 @@ describe('view a order', () => {
 
 		expect(resultTwo.isRight()).toBe(true)
 		expect(resultTwo.value).toEqual({
+			canSeeReceiver: false,
 			order: expect.objectContaining({
 				orderId: orderTwo.id,
 			}),

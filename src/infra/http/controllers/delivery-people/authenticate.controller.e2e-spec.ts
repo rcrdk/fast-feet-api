@@ -5,6 +5,7 @@ import request from 'supertest'
 import { DeliveryPersonFactory } from 'test/factories/make-delivery-person'
 
 import { AppModule } from '@/infra/app.module'
+import { configureApp } from '@/infra/configure-app'
 import { DatabaseModule } from '@/infra/database/database.module'
 
 describe('authenticate delivery person (e2e)', () => {
@@ -18,6 +19,7 @@ describe('authenticate delivery person (e2e)', () => {
 		}).compile()
 
 		app = moduleRef.createNestApplication()
+		configureApp(app)
 
 		deliveryPersonFactory = moduleRef.get(DeliveryPersonFactory)
 

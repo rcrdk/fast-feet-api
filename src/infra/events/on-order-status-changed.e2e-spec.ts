@@ -45,7 +45,11 @@ describe('on order status changed (e2e)', () => {
 
 	it('should send a notification when an order is created', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		const receiver = await receiverFactory.makePrismaReceiver()
 		// eslint-disable-next-line prettier/prettier

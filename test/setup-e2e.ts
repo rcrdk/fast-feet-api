@@ -1,42 +1,48 @@
 import { execSync } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { generateKeyPairSync, randomUUID } from 'node:crypto'
 
 import { PrismaClient } from '@prisma/client'
 import { config } from 'dotenv'
 
 import { DomainEvents } from '@/core/events/domain-events'
-import { envSchema } from '@/infra/env/env'
 
-config({
-	path: '.env',
-	override: true,
-})
-config({
-	path: '.env.test',
-	override: true,
+config({ path: ['.env.test', '.env'] })
+
+const { privateKey, publicKey } = generateKeyPairSync('rsa', {
+	modulusLength: 2048,
+	privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+	publicKeyEncoding: { type: 'spki', format: 'pem' },
 })
 
-const env = envSchema.parse(process.env)
+// Made for each run, so the tests never use real keys or a real bucket
+Object.assign(process.env, {
+	JWT_SECRET_KEY: Buffer.from(privateKey).toString('base64'),
+	JWT_PUBLIC_KEY: Buffer.from(publicKey).toString('base64'),
+	COOKIE_SECRET: randomUUID(),
+	CLOUDFLARE_ACCOUNT_ID: 'test',
+	AWS_BUCKET: 'test',
+	AWS_ACCESS_KEY: 'test',
+	AWS_SECRET_KEY: 'test',
+})
 
-const prisma = new PrismaClient()
+const schema = randomUUID()
 
-function generateUniqueDatabaseURL(schema: string) {
-	if (!env.DATABASE_URL) {
+function generateUniqueDatabaseURL() {
+	if (!process.env.DATABASE_URL) {
 		throw new Error('Missing DATABASE_URL enviroment variable')
 	}
 
-	const url = new URL(env.DATABASE_URL)
+	const url = new URL(process.env.DATABASE_URL)
 	url.searchParams.set('schema', schema)
 
 	return url.toString()
 }
 
-const schema = randomUUID()
+process.env.DATABASE_URL = generateUniqueDatabaseURL()
+
+const prisma = new PrismaClient()
 
 beforeAll(async () => {
-	const databaseURL = generateUniqueDatabaseURL(schema)
-	process.env.DATABASE_URL = databaseURL
-
 	DomainEvents.shouldRun = false
 
 	execSync('npx prisma migrate deploy')

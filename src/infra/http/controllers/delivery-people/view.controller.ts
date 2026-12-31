@@ -1,14 +1,8 @@
-import {
-	BadRequestException,
-	Controller,
-	Get,
-	HttpCode,
-	Param,
-	ParseUUIDPipe,
-} from '@nestjs/common'
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe } from '@nestjs/common'
 
 import { ViewDeliveryPersonUseCase } from '@/domain/logistic/application/use-cases/delivery-person/view'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 
 import { DeliveryPersonDetailsPresenter } from '../../presenters/delivery-person.presenter'
 
@@ -25,12 +19,7 @@ export class ViewDeliveryPersonAccountController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 
 		return {

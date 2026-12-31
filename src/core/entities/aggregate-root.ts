@@ -1,5 +1,4 @@
 import { DomainEvent } from '@/core/events/domain-event'
-import { DomainEvents } from '@/core/events/domain-events'
 
 import { Entity } from './entity'
 
@@ -12,8 +11,6 @@ export abstract class AggregateRoot<Props> extends Entity<Props> {
 
 	protected addDomainEvent(domainEvent: DomainEvent): void {
 		this._domainEvents.push(domainEvent)
-
-		DomainEvents.markAggregateForDispatch(this)
 	}
 
 	public clearEvents() {

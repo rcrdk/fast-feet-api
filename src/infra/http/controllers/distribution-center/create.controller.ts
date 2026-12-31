@@ -4,11 +4,12 @@ import { z } from 'zod'
 import { CreateDistributionCenterUseCase } from '@/domain/logistic/application/use-cases/distribution-center/create'
 import { Roles } from '@/infra/auth/user-roles.decorator'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
+import { requiredText } from '@/infra/http/schemas/fields'
 
 const createDistributionCenterBodySchema = z.object({
-	name: z.string(),
-	city: z.string(),
-	state: z.string(),
+	name: requiredText,
+	city: requiredText,
+	state: requiredText,
 })
 
 type CreateDistributionCenterBodySchema = z.infer<

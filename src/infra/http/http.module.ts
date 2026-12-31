@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 
 import { AuthenticateAdministratorUseCase } from '@/domain/logistic/application/use-cases/administrator/authenticate'
 import { RegisterAdministratorUseCase } from '@/domain/logistic/application/use-cases/administrator/register'
+import { DownloadAttachmentUseCase } from '@/domain/logistic/application/use-cases/attachments/download-attachment'
 import { UploadAndCreateAttachmentUseCase } from '@/domain/logistic/application/use-cases/attachments/upload-and-create-attachment'
 import { AuthenticateDeliveryPersonUseCase } from '@/domain/logistic/application/use-cases/delivery-person/authenticate'
 import { ChangeDeliveryPersonPasswordUseCase } from '@/domain/logistic/application/use-cases/delivery-person/change-password'
@@ -42,11 +43,13 @@ import { SearchReceiversUseCase } from '@/domain/logistic/application/use-cases/
 import { ViewReceiverUseCase } from '@/domain/logistic/application/use-cases/receiver/view'
 import { ReadNotificationUseCase } from '@/domain/notification/application/use-cases/read-notification'
 
+import { AuthModule } from '../auth/auth.module'
 import { CryptographyModule } from '../cryptography/cryptography.module'
 import { DatabaseModule } from '../database/database.module'
 import { StorageModule } from '../storage/storage.module'
 import { AuthenticateAdministratorController } from './controllers/administrator/authenticate.controller'
 import { RegisterAdministratorAccountController } from './controllers/administrator/register-account.controller'
+import { DownloadAttachmentController } from './controllers/attachments/download-attachment.controller'
 import { UploadAttachmentController } from './controllers/attachments/upload-attachment.controller'
 import { AuthenticateDeliveryPersonController } from './controllers/delivery-people/authenticate.controller'
 import { ChangeDeliveryPersonPasswordController } from './controllers/delivery-people/change-password.controller'
@@ -86,9 +89,10 @@ import { FetchReceiversController } from './controllers/receiver/fetch.controlle
 import { RecoverReceiverController } from './controllers/receiver/recover.controller'
 import { SearchReceiversController } from './controllers/receiver/search.controller'
 import { ViewReceiverController } from './controllers/receiver/view.controller'
+import { SignOutController } from './controllers/session/sign-out.controller'
 
 @Module({
-	imports: [DatabaseModule, CryptographyModule, StorageModule],
+	imports: [AuthModule, DatabaseModule, CryptographyModule, StorageModule],
 	controllers: [
 		AuthenticateAdministratorController,
 		RegisterAdministratorAccountController,
@@ -136,6 +140,9 @@ import { ViewReceiverController } from './controllers/receiver/view.controller'
 		SetOrderStatusDeliveredController,
 
 		UploadAttachmentController,
+		DownloadAttachmentController,
+
+		SignOutController,
 
 		ReadNotificationController,
 	],
@@ -186,6 +193,7 @@ import { ViewReceiverController } from './controllers/receiver/view.controller'
 		SetOrderStatusDeliveredUseCase,
 
 		UploadAndCreateAttachmentUseCase,
+		DownloadAttachmentUseCase,
 
 		ReadNotificationUseCase,
 	],

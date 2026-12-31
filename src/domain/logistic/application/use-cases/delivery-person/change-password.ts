@@ -34,6 +34,7 @@ export class ChangeDeliveryPersonPasswordUseCase {
 		}
 
 		person.password = await this.hashGenerator.hash(password)
+		person.revokeSessions()
 
 		await this.deliveryPersonRepository.editPassword(person)
 

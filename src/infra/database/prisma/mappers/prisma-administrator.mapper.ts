@@ -14,6 +14,7 @@ export class PrismaAdministratorMapper {
 				phone: raw.phone,
 				city: raw.city,
 				state: raw.state,
+				sessionVersion: raw.sessionVersion,
 				role: 'ADMINISTRATOR',
 			},
 			new UniqueEntityId(raw.id),
@@ -33,6 +34,7 @@ export class PrismaAdministratorMapper {
 			documentNumber: administrator.documentNumber,
 			phone: administrator.phone,
 			role: administrator.role,
+			sessionVersion: administrator.sessionVersion,
 		}
 	}
 }

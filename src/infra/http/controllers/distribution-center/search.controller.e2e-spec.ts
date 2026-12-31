@@ -32,7 +32,11 @@ describe('search distribution centers (e2e)', () => {
 
 	test('[GET] /distribution-centers/search', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		await distributionCenterFactory.makePrismaDistributionCenter({
 			name: 'John Doe',

@@ -27,11 +27,6 @@ export interface FindByReceiverParams {
 	orderId: string
 }
 
-export interface UpdateDeliveryPersonParams {
-	data: Order
-	authPersonId: string
-}
-
 export type FindManyByFiltersParams = PaginationParams & {
 	currentDeliveryPersonId?: string | null
 	currentLocationId?: string | null
@@ -41,15 +36,13 @@ export type FindManyByFiltersParams = PaginationParams & {
 	updatedUntil?: string | null
 }
 
-export interface OrderStatusWithDetails {
+export interface SaveStatusParams {
 	order: Order
-	details: string | null
-}
-
-export interface OrderStatusWithDetailsAndAttachment {
-	order: Order
-	details: string | null
-	attachmentId: string
+	previousStatusCode: OrderStatusCode
+	previousDeliveryPersonId: string | null
+	creatorId: string
+	details?: string | null
+	attachmentId?: string
 }
 
 export abstract class OrderRepository {
@@ -61,13 +54,11 @@ export abstract class OrderRepository {
 	abstract findManyByFilters(props: FindManyByFiltersParams): Promise<PaginationData<SearchOrderItem[]>>
 	abstract findByReceiver(props: FindByReceiverParams): Promise<Order | null>
 	abstract create(data: Order): Promise<void>
-	abstract updateDeliveryPerson(props: UpdateDeliveryPersonParams): Promise<void>
 	abstract delete(data: Order): Promise<void>
-	abstract setStatusPicked(data: Order): Promise<void>
-	abstract setStatusTransferProgress(data: Order): Promise<void>
-	abstract setStatusTransferFinished(data: Order): Promise<void>
-	abstract setStatusOnRoute(props: OrderStatusWithDetails): Promise<void>
-	abstract setStatusCanceled(props: OrderStatusWithDetails): Promise<void>
-	abstract setStatusReturned(props: OrderStatusWithDetails): Promise<void>
-	abstract setStatusDelivered(props: OrderStatusWithDetailsAndAttachment): Promise<void>
+
+	/**
+	 * Saves the order and its new status together. Returns false, and saves
+	 * nothing, when the order or the attachment changed since they were read.
+	 */
+	abstract saveStatus(props: SaveStatusParams): Promise<boolean>
 }

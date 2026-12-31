@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto'
+import type { Readable } from 'node:stream'
 
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import {
+	GetObjectCommand,
+	NoSuchKey,
+	PutObjectCommand,
+	S3Client,
+} from '@aws-sdk/client-s3'
 import { Injectable } from '@nestjs/common'
 
 import {
@@ -42,6 +48,28 @@ export class R2Storage implements Uploader {
 
 		return {
 			url: uniqueFileName,
+		}
+	}
+
+	async download(url: string) {
+		try {
+			const file = await this.client.send(
+				new GetObjectCommand({
+					Bucket: this.envService.get('AWS_BUCKET'),
+					Key: url,
+				}),
+			)
+
+			return {
+				fileType: file.ContentType ?? 'application/octet-stream',
+				body: file.Body as Readable,
+			}
+		} catch (error) {
+			if (error instanceof NoSuchKey) {
+				return null
+			}
+
+			throw error
 		}
 	}
 }

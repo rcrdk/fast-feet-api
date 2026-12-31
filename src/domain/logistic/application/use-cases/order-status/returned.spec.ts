@@ -56,6 +56,7 @@ describe('set status returned to a order', () => {
 			{
 				creatorId: new UniqueEntityId('admin-01'),
 				deliveryPersonId: new UniqueEntityId('dp-01'),
+				currentStatusCode: 'ON_ROUTE',
 			},
 			new UniqueEntityId('order-01'),
 		)
@@ -106,6 +107,7 @@ describe('set status returned to a order', () => {
 			{
 				creatorId: new UniqueEntityId('admin-01'),
 				deliveryPersonId: new UniqueEntityId('dp-01'),
+				currentStatusCode: 'ON_ROUTE',
 			},
 			new UniqueEntityId('order-01'),
 		)

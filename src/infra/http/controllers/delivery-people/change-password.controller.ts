@@ -1,5 +1,4 @@
 import {
-	BadRequestException,
 	Body,
 	Controller,
 	HttpCode,
@@ -11,10 +10,12 @@ import { z } from 'zod'
 
 import { ChangeDeliveryPersonPasswordUseCase } from '@/domain/logistic/application/use-cases/delivery-person/change-password'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
+import { newPassword } from '@/infra/http/schemas/fields'
 
 const editAccountPasswordBodySchema = z.object({
-	password: z.string().min(5),
+	password: newPassword,
 })
 
 type EditAccountPasswordBodySchema = z.infer<
@@ -41,12 +42,7 @@ export class ChangeDeliveryPersonPasswordController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 	}
 }

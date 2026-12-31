@@ -1,14 +1,8 @@
-import {
-	BadRequestException,
-	Controller,
-	Get,
-	HttpCode,
-	Param,
-	ParseUUIDPipe,
-} from '@nestjs/common'
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe } from '@nestjs/common'
 
 import { ViewDistributionCenterUseCase } from '@/domain/logistic/application/use-cases/distribution-center/view'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 
 import { DistributionCenterDetailsPresenter } from '../../presenters/distribution-center.presenter'
 
@@ -27,12 +21,7 @@ export class ViewDistributionCenterController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 
 		return {

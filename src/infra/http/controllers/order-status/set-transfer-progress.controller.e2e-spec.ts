@@ -57,6 +57,7 @@ describe('set order status as transfer progress (e2e)', () => {
 		const accessToken = jwt.sign({
 			role: deliveryPerson.role,
 			sub: deliveryPerson.id.toString(),
+			sessionVersion: 0,
 		})
 
 		const administrator = await administratorFactory.makePrismaAdministrator()
@@ -65,6 +66,8 @@ describe('set order status as transfer progress (e2e)', () => {
 		const distributionCenter = await distributionCenterFactory.makePrismaDistributionCenter()
 
 		const order = await orderFactory.makePrismaOrder({
+			currentStatusCode: 'PICKED',
+			deliveryPersonId: deliveryPerson.id,
 			creatorId: administrator.id,
 			originLocationId: distributionCenter.id,
 			currentLocationId: distributionCenter.id,

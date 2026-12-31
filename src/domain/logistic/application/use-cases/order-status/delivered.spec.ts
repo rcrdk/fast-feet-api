@@ -49,7 +49,10 @@ describe('set status delivered to a order', () => {
 	})
 
 	it('it should be able to set status as delivered to a order', async () => {
-		const newAttachment = makeAttachment({}, new UniqueEntityId('file-01'))
+		const newAttachment = makeAttachment(
+			{ uploaderId: new UniqueEntityId('dp-01') },
+			new UniqueEntityId('file-01'),
+		)
 		inMemoryAttachmentsRepository.create(newAttachment)
 
 		const newDeliveryPerson = makeDeliveryPerson(
@@ -62,6 +65,7 @@ describe('set status delivered to a order', () => {
 			{
 				creatorId: new UniqueEntityId('admin-01'),
 				deliveryPersonId: new UniqueEntityId('dp-01'),
+				currentStatusCode: 'ON_ROUTE',
 			},
 			new UniqueEntityId('order-01'),
 		)
@@ -118,6 +122,7 @@ describe('set status delivered to a order', () => {
 			{
 				creatorId: new UniqueEntityId('admin-01'),
 				deliveryPersonId: new UniqueEntityId('dp-01'),
+				currentStatusCode: 'ON_ROUTE',
 			},
 			new UniqueEntityId('order-01'),
 		)

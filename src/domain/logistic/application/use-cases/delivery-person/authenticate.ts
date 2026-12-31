@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
 import { Either, left, right } from '@/core/either'
-import { UnauthorizedError } from '@/core/errors/unauthorized-error'
 
 import { Encrypter } from '../../cryptography/encrypter'
 import { HashComparer } from '../../cryptography/hash-comparer'
@@ -14,7 +13,7 @@ interface AuthenticateDeliveryPersonUseCaseRequest {
 }
 
 type AuthenticateDeliveryPersonUseCaseResponse = Either<
-	InvalidCredentialsError | UnauthorizedError,
+	InvalidCredentialsError,
 	{
 		accessToken: string
 	}
@@ -35,12 +34,8 @@ export class AuthenticateDeliveryPersonUseCase {
 		// eslint-disable-next-line prettier/prettier
 		const person = await this.deliveryPersonRepository.findByDocumentNumber(documentNumber)
 
-		if (!person) {
+		if (!person || person.deletedAt || person.role !== 'DELIVERY_PERSON') {
 			return left(new InvalidCredentialsError())
-		}
-
-		if (person.role === 'ADMINISTRATOR' || person.deletedAt) {
-			return left(new UnauthorizedError())
 		}
 
 		const hasValidPassword = await this.hashComparer.compare(
@@ -55,6 +50,7 @@ export class AuthenticateDeliveryPersonUseCase {
 		const accessToken = await this.encrypter.encrypt({
 			role: person.role,
 			sub: person.id.toString(),
+			sessionVersion: person.sessionVersion,
 		})
 
 		return right({ accessToken })

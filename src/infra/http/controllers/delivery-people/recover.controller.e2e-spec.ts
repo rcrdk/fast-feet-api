@@ -35,7 +35,11 @@ describe('recover delivery person (e2e)', () => {
 
 	test('[PATCH] /delivery-people/:personId/recover', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		const newPerson = await deliveryPersonFactory.makeDeliveryPerson({
 			deletedAt: new Date(),

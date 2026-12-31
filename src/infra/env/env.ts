@@ -5,6 +5,11 @@ export const envSchema = z.object({
 	PORT: z.coerce.number().optional().default(3333),
 	JWT_SECRET_KEY: z.string(),
 	JWT_PUBLIC_KEY: z.string(),
+	COOKIE_SECRET: z.string().min(32),
+	CORS_ORIGINS: z
+		.string()
+		.default('http://localhost:3000')
+		.transform((value) => value.split(',').map((origin) => origin.trim())),
 	CLOUDFLARE_ACCOUNT_ID: z.string(),
 	AWS_BUCKET: z.string(),
 	AWS_ACCESS_KEY: z.string(),

@@ -4,7 +4,14 @@ import { hash } from 'bcryptjs'
 
 const prisma = new PrismaClient()
 
+const SEED_PASSWORD = '12345678'
+const ONE_HOUR_IN_MS = 1000 * 60 * 60
+
 async function main() {
+	if (process.env.NODE_ENV === 'production') {
+		throw new Error('The seed creates accounts with a public password.')
+	}
+
 	const administrator = await prisma.user.create({
 		data: {
 			name: fakerBrazilian.person.fullName(),
@@ -12,7 +19,7 @@ async function main() {
 			role: 'ADMINISTRATOR',
 			phone: fakerBrazilian.phone.number(),
 			email: fakerBrazilian.internet.email(),
-			password: await hash('12345', 8),
+			password: await hash(SEED_PASSWORD, 8),
 			city: fakerBrazilian.location.city(),
 			state: fakerBrazilian.location.state(),
 		},
@@ -25,7 +32,7 @@ async function main() {
 			role: 'DELIVERY_PERSON',
 			phone: fakerBrazilian.phone.number(),
 			email: fakerBrazilian.internet.email(),
-			password: await hash('12345', 8),
+			password: await hash(SEED_PASSWORD, 8),
 			city: fakerBrazilian.location.city(),
 			state: fakerBrazilian.location.state(),
 		},
@@ -66,28 +73,35 @@ async function main() {
 		data: {
 			creatorId: administrator.id,
 			receiverId: receiver.id,
-			currentLocationId: distributionCenterOne.id,
+			deliveryPersonId: deliveryPerson.id,
+			currentStatusCode: 'TRANSFER_PROGRESS',
+			currentLocationId: distributionCenterTwo.id,
 			originLocationId: distributionCenterOne.id,
 		},
 	})
+
+	const now = Date.now()
 
 	await prisma.status.createMany({
 		data: [
 			{
 				orderId: order.id,
 				statusCode: 'POSTED',
+				updatedAt: new Date(now - 2 * ONE_HOUR_IN_MS),
 				creatorId: administrator.id,
 				currentLocationId: distributionCenterOne.id,
 			},
 			{
 				orderId: order.id,
 				statusCode: 'PICKED',
+				updatedAt: new Date(now - 1 * ONE_HOUR_IN_MS),
 				creatorId: deliveryPerson.id,
 				currentLocationId: distributionCenterOne.id,
 			},
 			{
 				orderId: order.id,
 				statusCode: 'TRANSFER_PROGRESS',
+				updatedAt: new Date(now),
 				creatorId: deliveryPerson.id,
 				currentLocationId: distributionCenterTwo.id,
 			},

@@ -25,13 +25,11 @@ export class PrismaAdministratorRepository implements AdministratorRepository {
 		return PrismaAdministratorMapper.toDomain(user)
 	}
 
+	// Documents and e-mails are unique among all users, whatever their role
 	async findByUnique(documentNumber: string, email: string) {
 		const user = await this.prisma.user.findFirst({
 			where: {
 				OR: [{ email }, { documentNumber }],
-				AND: {
-					role: 'ADMINISTRATOR',
-				},
 			},
 		})
 

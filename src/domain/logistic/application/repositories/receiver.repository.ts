@@ -9,6 +9,8 @@ import { ReceiverDetails } from '../../enterprise/entities/value-objects/receive
 export interface FindByUnique {
 	documentNumber: string
 	email: string
+	/** Leaves out the receiver being edited. */
+	exceptId?: string
 }
 
 export type FindManyByFiltersParams = PaginationParams & {

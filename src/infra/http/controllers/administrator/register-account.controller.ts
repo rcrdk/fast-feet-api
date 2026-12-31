@@ -1,26 +1,24 @@
-import {
-	BadRequestException,
-	Body,
-	ConflictException,
-	Controller,
-	HttpCode,
-	Post,
-} from '@nestjs/common'
+import { Body, Controller, HttpCode, Post } from '@nestjs/common'
 import { z } from 'zod'
 
 import { RegisterAdministratorUseCase } from '@/domain/logistic/application/use-cases/administrator/register'
-import { UserAlreadyExistsError } from '@/domain/logistic/application/use-cases/errors/user-already-exists-error'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
+import {
+	emailField,
+	newPassword,
+	requiredText,
+} from '@/infra/http/schemas/fields'
 
 const createAccountBodySchema = z.object({
-	name: z.string(),
-	documentNumber: z.string(),
-	email: z.string().email(),
-	password: z.string(),
-	phone: z.string(),
-	city: z.string(),
-	state: z.string(),
+	name: requiredText,
+	documentNumber: requiredText,
+	email: emailField,
+	password: newPassword,
+	phone: requiredText,
+	city: requiredText,
+	state: requiredText,
 })
 
 type CreateAccountBodySchema = z.infer<typeof createAccountBodySchema>
@@ -47,14 +45,7 @@ export class RegisterAdministratorAccountController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				case UserAlreadyExistsError:
-					throw new ConflictException(error.message)
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 	}
 }

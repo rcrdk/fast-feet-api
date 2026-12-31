@@ -1,5 +1,4 @@
 import {
-	BadRequestException,
 	Controller,
 	FileTypeValidator,
 	MaxFileSizeValidator,
@@ -11,7 +10,11 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express'
 
 import { UploadAndCreateAttachmentUseCase } from '@/domain/logistic/application/use-cases/attachments/upload-and-create-attachment'
-import { InvalidAttachemntTypeError } from '@/domain/logistic/application/use-cases/errors/invalid-attachment-type-error'
+import { CurrentUser } from '@/infra/auth/current-user.decorator'
+import { UserPayload } from '@/infra/auth/jwt.strategy'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
+
+const MAX_FILE_SIZE_IN_BYTES = 1024 * 1024 * 2
 
 @Controller('/attachments')
 export class UploadAttachmentController {
@@ -20,35 +23,34 @@ export class UploadAttachmentController {
 	) {}
 
 	@Post()
-	@UseInterceptors(FileInterceptor('file'))
+	@UseInterceptors(
+		FileInterceptor('file', {
+			limits: { fileSize: MAX_FILE_SIZE_IN_BYTES, files: 1 },
+		}),
+	)
 	async handle(
 		@UploadedFile(
 			new ParseFilePipe({
 				validators: [
 					new MaxFileSizeValidator({
-						maxSize: 1024 * 1024 * 2, // 2MB
+						maxSize: MAX_FILE_SIZE_IN_BYTES,
 					}),
 					new FileTypeValidator({ fileType: '.(png|jpg|jpeg|pdf)' }),
 				],
 			}),
 		)
 		file: Express.Multer.File,
+		@CurrentUser() user: UserPayload,
 	) {
 		const result = await this.uploadAndCreateAttachment.execute({
 			fileName: file.originalname,
 			fileType: file.mimetype,
 			body: file.buffer,
+			uploaderId: user.sub,
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				case InvalidAttachemntTypeError:
-					throw new BadRequestException(error.message)
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 
 		const { attachment } = result.value

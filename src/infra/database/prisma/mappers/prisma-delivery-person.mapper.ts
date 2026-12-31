@@ -14,6 +14,7 @@ export class PrismaDeliveryPersonMapper {
 				phone: raw.phone,
 				city: raw.city,
 				state: raw.state,
+				sessionVersion: raw.sessionVersion,
 				role: 'DELIVERY_PERSON',
 				deletedAt: raw.deletedAt,
 			},
@@ -32,6 +33,7 @@ export class PrismaDeliveryPersonMapper {
 			documentNumber: person.documentNumber,
 			phone: person.phone,
 			role: person.role,
+			sessionVersion: person.sessionVersion,
 			deletedAt: person.deletedAt,
 		}
 	}

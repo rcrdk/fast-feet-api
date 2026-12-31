@@ -43,7 +43,11 @@ describe('fetch available orders (e2e)', () => {
 
 	test('[GET] /orders/available', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		const { id: locationIdOne } =
 			await distributionCenterFactory.makePrismaDistributionCenter({

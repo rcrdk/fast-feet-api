@@ -63,6 +63,7 @@ describe('set status transfer finished to a order', () => {
 			{
 				creatorId: new UniqueEntityId('admin-01'),
 				deliveryPersonId: new UniqueEntityId('dp-01'),
+				currentStatusCode: 'TRANSFER_PROGRESS',
 			},
 			new UniqueEntityId('order-01'),
 		)
@@ -117,6 +118,7 @@ describe('set status transfer finished to a order', () => {
 			{
 				creatorId: new UniqueEntityId('admin-01'),
 				deliveryPersonId: new UniqueEntityId('dp-01'),
+				currentStatusCode: 'TRANSFER_PROGRESS',
 			},
 			new UniqueEntityId('order-01'),
 		)

@@ -9,7 +9,7 @@ import { fromZodError } from 'zod-validation-error'
  */
 export class ZodValidationPerPagePipe implements PipeTransform {
 	transform(value: string) {
-		const schema = z.coerce.number().min(1).max(50).optional().default(20)
+		const schema = z.coerce.number().int().min(1).max(50).optional().default(20)
 
 		try {
 			const parsedValue = schema.parse(value)

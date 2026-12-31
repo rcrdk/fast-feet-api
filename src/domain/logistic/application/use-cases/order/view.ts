@@ -5,9 +5,12 @@ import { Either, left, right } from '@/core/either'
 import { ResourceNotFoundError } from '@/core/errors/resource-not-found-error'
 import { UnauthorizedError } from '@/core/errors/unauthorized-error'
 import { UserRoles } from '@/core/repositories/roles'
+import { OrderStatusCode } from '@/core/repositories/statuses'
 import { OrderDetails } from '@/domain/logistic/enterprise/entities/value-objects/order-details'
 
 import { OrderRepository } from '../../repositories/order.repository'
+
+const OPEN_STATUSES: OrderStatusCode[] = ['POSTED', 'AWAITING_PICK_UP']
 
 interface ViewOrderUseCaseRequest {
 	authPersonRole: UserRoles
@@ -19,6 +22,8 @@ type ViewOrderUseCaseResponse = Either<
 	ResourceNotFoundError | UnauthorizedError,
 	{
 		order: OrderDetails
+		/** False while the person only looks at an order open to pick up. */
+		canSeeReceiver: boolean
 	}
 >
 
@@ -37,12 +42,13 @@ export class ViewOrderUseCase {
 			return left(new ResourceNotFoundError())
 		}
 
-		const canAccessByAdministratorRole = authPersonRole === 'ADMINISTRATOR'
-		const canAccessByDeliveryPerson = authPersonId === order.deliveryPerson?.personId?.toString()
-		const canAccessByAwaitingPickup = order.currentStatusCode === 'POSTED' || order.currentStatusCode === 'AWAITING_PICK_UP'
+		const isAdministrator = authPersonRole === 'ADMINISTRATOR'
+		const isFromPerson = authPersonId === order.deliveryPerson?.personId.toString()
+		const isOpenToPickUp = !order.deliveryPerson && OPEN_STATUSES.includes(order.currentStatusCode)
+		const canSeeReceiver = isAdministrator || isFromPerson
 
-		if (canAccessByAdministratorRole || canAccessByAwaitingPickup || canAccessByDeliveryPerson) {
-			return right({ order })
+		if (canSeeReceiver || isOpenToPickUp) {
+			return right({ order, canSeeReceiver })
 		}
 
 		return left(new UnauthorizedError())

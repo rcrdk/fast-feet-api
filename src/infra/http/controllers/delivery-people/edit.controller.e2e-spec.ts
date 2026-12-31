@@ -36,7 +36,11 @@ describe('edit delivery person (e2e)', () => {
 
 	test('[PUT] /delivery-people/:personId', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		const newPerson = await deliveryPersonFactory.makeDeliveryPerson({
 			documentNumber: '000.000.000-00',

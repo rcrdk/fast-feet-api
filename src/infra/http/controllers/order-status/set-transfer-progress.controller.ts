@@ -1,21 +1,19 @@
 import {
-	BadRequestException,
 	Body,
 	Controller,
 	HttpCode,
 	Param,
 	ParseUUIDPipe,
 	Patch,
-	UnauthorizedException,
 } from '@nestjs/common'
 import { z } from 'zod'
 
-import { UnauthorizedError } from '@/core/errors/unauthorized-error'
 import { SetOrderStatusTransferProgressUseCase } from '@/domain/logistic/application/use-cases/order-status/transfer-progress'
 import { CurrentUser } from '@/infra/auth/current-user.decorator'
 import { UserPayload } from '@/infra/auth/jwt.strategy'
-import { resolveDeliveryPersonId } from '@/infra/auth/resolve-delivery-person-id'
+import { resolveOrderActor } from '@/infra/auth/resolve-order-actor'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 
 import { ZodValidationPipe } from '../../pipes/zod-validation.pipe'
 
@@ -44,20 +42,13 @@ export class SetOrderStatusTransferProgressController {
 		const { deliveryPersonId, nextLocationId } = body
 
 		const result = await this.setOrderStatusTransferProgress.execute({
-			deliveryPersonId: resolveDeliveryPersonId(user, deliveryPersonId),
+			...resolveOrderActor(user, deliveryPersonId),
 			nextLocationId,
 			orderId,
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				case UnauthorizedError:
-					throw new UnauthorizedException(error.message)
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 	}
 }

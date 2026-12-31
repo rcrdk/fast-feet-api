@@ -39,10 +39,14 @@ describe('change delivery person password (e2e)', () => {
 
 	test('[PATCH] /delivery-people/:personId/set-password', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		const oldPassword = '123456'
-		const newPassword = '987654'
+		const newPassword = '98765432'
 
 		const person = await deliveryPersonFactory.makeDeliveryPerson({
 			password: await hash(oldPassword, 8),

@@ -1,14 +1,8 @@
-import {
-	BadRequestException,
-	Controller,
-	Get,
-	HttpCode,
-	Query,
-} from '@nestjs/common'
+import { Controller, Get, HttpCode, Query } from '@nestjs/common'
 
-import { InvalidSearchQueryError } from '@/domain/logistic/application/use-cases/errors/invalid-search-queries-error'
 import { FetchAvailableOrdersUseCase } from '@/domain/logistic/application/use-cases/order/fetch-available'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 
 import { ZodValidationPagePipe } from '../../pipes/zod-validation-page.pipe'
 import { ZodValidationPerPagePipe } from '../../pipes/zod-validation-per-page.pipe'
@@ -35,14 +29,7 @@ export class FetchAvailableOrdersController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				case InvalidSearchQueryError:
-					throw new BadRequestException(error.message)
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 
 		return {

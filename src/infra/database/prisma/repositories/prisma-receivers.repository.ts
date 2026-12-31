@@ -44,10 +44,11 @@ export class PrismaReceiverRepository implements ReceiverRepository {
 		return PrismaReceiverDetailsMapper.toDomain(receiver)
 	}
 
-	async findByUnique({ documentNumber, email }: FindByUnique) {
+	async findByUnique({ documentNumber, email, exceptId }: FindByUnique) {
 		const receiver = await this.prisma.receiver.findFirst({
 			where: {
 				OR: [{ email }, { documentNumber }],
+				id: { not: exceptId },
 			},
 		})
 

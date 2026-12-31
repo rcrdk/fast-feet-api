@@ -1,5 +1,4 @@
 import {
-	BadRequestException,
 	Body,
 	Controller,
 	HttpCode,
@@ -11,19 +10,21 @@ import { z } from 'zod'
 
 import { EditReceiverUseCase } from '@/domain/logistic/application/use-cases/receiver/edit'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
+import { emailField, requiredText } from '@/infra/http/schemas/fields'
 
 const editReceiverBodySchema = z.object({
-	name: z.string(),
-	documentNumber: z.string(),
-	phone: z.string(),
-	email: z.string(),
-	address: z.string(),
-	city: z.string(),
-	state: z.string(),
-	neighborhood: z.string(),
-	zipCode: z.string(),
-	reference: z.string().optional(),
+	name: requiredText,
+	documentNumber: requiredText,
+	phone: requiredText,
+	email: emailField,
+	address: requiredText,
+	city: requiredText,
+	state: requiredText,
+	neighborhood: requiredText,
+	zipCode: requiredText,
+	reference: requiredText.optional(),
 })
 
 type EditReceiverBodySchema = z.infer<typeof editReceiverBodySchema>
@@ -68,12 +69,7 @@ export class EditReceiverController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 	}
 }

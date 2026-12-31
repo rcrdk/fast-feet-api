@@ -1,76 +1,66 @@
-/* eslint-disable prettier/prettier */
 import { Injectable } from '@nestjs/common'
 
-import { Either, left, right } from '@/core/either'
-import { UniqueEntityId } from '@/core/entities/unique-entity-id'
 import { ResourceNotFoundError } from '@/core/errors/resource-not-found-error'
-import { UnauthorizedError } from '@/core/errors/unauthorized-error'
 
 import { AttachmentsRepository } from '../../repositories/attachments.repository'
 import { DeliveryPersonRepository } from '../../repositories/delivery-person.repository'
 import { OrderRepository } from '../../repositories/order.repository'
+import { AttachmentAlreadyUsedError } from '../errors/attachment-already-used-error'
+import {
+	SetOrderStatus,
+	SetOrderStatusRequest,
+	SetOrderStatusResponse,
+} from './set-order-status'
 
-interface SetOrderStatusDeliveredUseCaseRequest {
-	orderId: string
-	deliveryPersonId: string
+interface SetOrderStatusDeliveredRequest extends SetOrderStatusRequest {
 	attachmentId: string
 	details?: string | null
 }
 
-type SetOrderStatusDeliveredUseCaseResponse = Either<
-	ResourceNotFoundError | UnauthorizedError,
-	object
->
+interface ValidateAttachmentParams {
+	attachmentId: string
+	administratorId?: string
+	deliveryPersonId: string | null
+}
 
 @Injectable()
-export class SetOrderStatusDeliveredUseCase {
+export class SetOrderStatusDeliveredUseCase extends SetOrderStatus {
 	constructor(
-		private orderRepository: OrderRepository,
-		private deliveryPersonRepository: DeliveryPersonRepository,
+		orderRepository: OrderRepository,
+		deliveryPersonRepository: DeliveryPersonRepository,
 		private attachmentsRepository: AttachmentsRepository,
-	) {}
+	) {
+		super(orderRepository, deliveryPersonRepository)
+	}
 
-	async execute({
-		orderId,
-		deliveryPersonId,
-		attachmentId,
-		details,
-	}: SetOrderStatusDeliveredUseCaseRequest): Promise<SetOrderStatusDeliveredUseCaseResponse> {
-		if (!attachmentId) {
-			return left(new ResourceNotFoundError())
-		}
-
-		const order = await this.orderRepository.findById(orderId)
-		
-		if (!order) {
-			return left(new ResourceNotFoundError())
-		}
-
-		if (order.deliveryPersonId && deliveryPersonId !== order.deliveryPersonId.toString()) {
-			return left(new UnauthorizedError())
-		}
-		
-		const deliveryPerson = await this.deliveryPersonRepository.findById(deliveryPersonId)
-
-		if (!deliveryPerson) {
-			return left(new ResourceNotFoundError())
-		}
-
-		const attachment = await this.attachmentsRepository.findById(attachmentId)
-
-		if (!attachment) {
-			return left(new ResourceNotFoundError())
-		}
-
-		order.deliveryPersonId = new UniqueEntityId(deliveryPersonId)
-		order.currentStatusCode = 'DELIVERED'
-		
-		await this.orderRepository.setStatusDelivered({
-			order,
-			details: details ?? null,
-			attachmentId,
+	execute(
+		request: SetOrderStatusDeliveredRequest,
+	): Promise<SetOrderStatusResponse> {
+		return this.setStatus({
+			...request,
+			statusCode: 'DELIVERED',
+			validate: (deliveryPersonId) => {
+				return this.validateAttachment({ ...request, deliveryPersonId })
+			},
 		})
+	}
 
-		return right({})
+	private async validateAttachment({
+		attachmentId,
+		administratorId,
+		deliveryPersonId,
+	}: ValidateAttachmentParams) {
+		const attachment = await this.attachmentsRepository.findById(attachmentId)
+		const uploaderId = attachment?.uploaderId?.toString()
+		const isFromSender =
+			uploaderId !== undefined &&
+			(uploaderId === administratorId || uploaderId === deliveryPersonId)
+
+		// The same answer for both cases, so nobody learns which ids exist
+		if (!attachment || !isFromSender) {
+			return new ResourceNotFoundError()
+		}
+
+		return attachment.orderStatusId ? new AttachmentAlreadyUsedError() : null
 	}
 }

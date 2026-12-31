@@ -1,7 +1,5 @@
 import {
-	BadRequestException,
 	Body,
-	ConflictException,
 	Controller,
 	HttpCode,
 	Param,
@@ -11,17 +9,18 @@ import {
 import { z } from 'zod'
 
 import { EditDeliveryPersonUseCase } from '@/domain/logistic/application/use-cases/delivery-person/edit'
-import { UserAlreadyExistsError } from '@/domain/logistic/application/use-cases/errors/user-already-exists-error'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
+import { emailField, requiredText } from '@/infra/http/schemas/fields'
 
 const editAccountBodySchema = z.object({
-	name: z.string(),
-	documentNumber: z.string(),
-	email: z.string().email(),
-	phone: z.string(),
-	city: z.string(),
-	state: z.string(),
+	name: requiredText,
+	documentNumber: requiredText,
+	email: emailField,
+	phone: requiredText,
+	city: requiredText,
+	state: requiredText,
 })
 
 type EditAccountBodySchema = z.infer<typeof editAccountBodySchema>
@@ -51,14 +50,7 @@ export class EditDeliveryPersonAccountController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				case UserAlreadyExistsError:
-					throw new ConflictException(error.message)
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 	}
 }

@@ -1,19 +1,13 @@
 /* eslint-disable prettier/prettier */
-import {
-	BadRequestException,
-	Controller,
-	Get,
-	HttpCode,
-	ParseUUIDPipe,
-	Query,
-} from '@nestjs/common'
+import { Controller, Get, HttpCode, ParseUUIDPipe, Query } from '@nestjs/common'
 
 import { OrderStatusCode } from '@/core/repositories/statuses'
-import { InvalidDateError } from '@/domain/logistic/application/use-cases/errors/invalid-date-error'
-import { InvalidDatePeriodError } from '@/domain/logistic/application/use-cases/errors/invalid-date-period-error'
 import { SearchOrdersUseCase } from '@/domain/logistic/application/use-cases/order/search'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
+import { orderStatusCode } from '@/infra/http/schemas/fields'
 
+import { ZodValidationPipe } from '../../pipes/zod-validation.pipe'
 import { ZodValidationPagePipe } from '../../pipes/zod-validation-page.pipe'
 import { ZodValidationPerPagePipe } from '../../pipes/zod-validation-per-page.pipe'
 import { SearchOrderItemPresenter } from '../../presenters/search-order-item.presenter'
@@ -31,7 +25,7 @@ export class SearchOrdersController {
 		@Query('currentDeliveryPersonId', new ParseUUIDPipe({ optional: true })) currentDeliveryPersonId?: string,
 		@Query('currentLocationId', new ParseUUIDPipe({ optional: true })) currentLocationId?: string,
 		@Query('receiverId', new ParseUUIDPipe({ optional: true })) receiverId?: string,
-		@Query('currentStatus') currentStatus?: OrderStatusCode,
+		@Query('currentStatus', new ZodValidationPipe(orderStatusCode.optional())) currentStatus?: OrderStatusCode,
 		@Query('updatedFrom') updatedFrom?: string,
 		@Query('updatedUntil') updatedUntil?: string,
 	) {
@@ -47,16 +41,7 @@ export class SearchOrdersController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				case InvalidDateError:
-					throw new BadRequestException(error.message)
-				case InvalidDatePeriodError:
-					throw new BadRequestException(error.message)
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 
 		return {

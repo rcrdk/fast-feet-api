@@ -35,7 +35,11 @@ describe('recover distribution center (e2e)', () => {
 
 	test('[PATCH] /distribution-centers/:distributionCenterId/recover', async () => {
 		const user = await administratorFactory.makePrismaAdministrator()
-		const accessToken = jwt.sign({ role: user.role, sub: user.id.toString() })
+		const accessToken = jwt.sign({
+			role: user.role,
+			sub: user.id.toString(),
+			sessionVersion: 0,
+		})
 
 		const newDC = await distributionCenterFactory.makePrismaDistributionCenter({
 			deletedAt: new Date(),

@@ -1,14 +1,8 @@
-import {
-	BadRequestException,
-	Controller,
-	Get,
-	HttpCode,
-	Query,
-} from '@nestjs/common'
+import { Controller, Get, HttpCode, Query } from '@nestjs/common'
 
 import { SearchDistributionCentersUseCase } from '@/domain/logistic/application/use-cases/distribution-center/search'
-import { InvalidQueryLengthError } from '@/domain/logistic/application/use-cases/errors/invalid-query-length-error'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 
 import { ZodValidationLimitPipe } from '../../pipes/zod-validation-limit.pipe'
 import { ZodValidationQueryPipe } from '../../pipes/zod-validation-query.pipe'
@@ -33,14 +27,7 @@ export class SearchDistributionCenterController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				case InvalidQueryLengthError:
-					throw new BadRequestException(error.message)
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 
 		return {

@@ -1,5 +1,4 @@
 import {
-	BadRequestException,
 	Body,
 	Controller,
 	HttpCode,
@@ -11,12 +10,14 @@ import { z } from 'zod'
 
 import { EditDistributionCenterUseCase } from '@/domain/logistic/application/use-cases/distribution-center/edit'
 import { Roles } from '@/infra/auth/user-roles.decorator'
+import { toHttpException } from '@/infra/http/errors/to-http-exception'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
+import { requiredText } from '@/infra/http/schemas/fields'
 
 const editDistributionCenterBodySchema = z.object({
-	name: z.string(),
-	city: z.string(),
-	state: z.string(),
+	name: requiredText,
+	city: requiredText,
+	state: requiredText,
 })
 
 type EditDistributionCenterBodySchema = z.infer<
@@ -47,12 +48,7 @@ export class EditDistributionCenterController {
 		})
 
 		if (result.isLeft()) {
-			const error = result.value
-
-			switch (error.constructor) {
-				default:
-					throw new BadRequestException(error.message)
-			}
+			throw toHttpException(result.value)
 		}
 	}
 }
