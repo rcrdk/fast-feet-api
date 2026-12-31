@@ -134,3 +134,6 @@ npm run start:dev
 - [x] All data searched should limit its results to 15 items;
 - [x] The user must be identified by a JWT (JSON Web Token) valid for one day;
 - [x] An account accepts at most 10 password attempts in 15 minutes;
+
+## 📄 License
+This repository has no license. Part of the code comes from a [Rocketseat](https://www.rocketseat.com.br/) course, so I cannot license it as a whole. Third-party code, including the files in `.claude/`, keeps its own license: see the [agent-kit credits](.claude/skills/rcrdk-licenses.md).
