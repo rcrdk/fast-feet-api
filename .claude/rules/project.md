@@ -22,11 +22,16 @@ Public study project from Rocketseat: an API for a delivery company to manage or
 - `src/core/`: base entities, `Either`, shared errors, and domain events.
 - `src/domain/<logistic|notification>/`: entities in `enterprise/`; use cases and repository contracts in `application/`.
 - `src/infra/`: NestJS modules, controllers, presenters, Prisma repositories and mappers, sign-in, and storage.
-- Use cases return `Either`. Controllers turn the left side into an HTTP error.
+- Use cases return `Either`.
+- Controllers turn the left side into an HTTP error with `toHttpException`.
+- `Order.changeStatus` is the only way to change a status, and `canChangeTo` has the allowed steps. `saveStatus` writes the order and its history together, and only if nobody changed the order first.
+- The token carries `sessionVersion`. `revokeSessions()` on a person ends every open session.
+- `SignInLimiter` limits password attempts per account. It is in memory, for one instance.
 - Guards are global: every route needs sign-in unless it has `@Public()`. `@Roles()` limits a route to `ADMINISTRATOR` or `DELIVERY_PERSON`.
 
 ## Conventions
 
+- Body fields use the schemas in `src/infra/http/schemas/fields.ts`.
 - Indentation uses tabs. ESLint sorts imports.
 - Unit tests end in `.spec.ts`, sit beside the use case, and use the in-memory repositories in `test/repositories/`.
 - End-to-end tests end in `.e2e-spec.ts` and sit beside the controller.

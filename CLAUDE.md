@@ -9,9 +9,10 @@ Project context is in `.claude/rules/project.md`. Shared rules are in `.claude/r
 ```bash
 npm run start:dev   # Dev server
 npm run test:ts     # Typecheck
-npm run lint        # ESLint. Changes files
+npm run lint        # ESLint and Prettier. Only reports
+npm run lint:fix    # Same, and changes files
 npm test            # Unit tests
-npm run test:e2e    # End-to-end tests. Needs PostgreSQL, .env, and the R2 keys for uploads
+npm run test:e2e    # End-to-end tests. Needs PostgreSQL and DATABASE_URL in .env.test
 npm run build       # Production build
 ```
 
